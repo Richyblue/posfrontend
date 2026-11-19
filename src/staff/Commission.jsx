@@ -57,6 +57,9 @@ const Commission = () => {
   const [dateTo, setDateTo] = useState('')
   const [selectedStaff, setSelectedStaff] = useState('')
   const [staffs, setStaffs] = useState([])
+  // Approved staff penalties are fetched separately and offset by the backend during payout.
+  const [staffPenalties, setStaffPenalties] = useState([])
+  const [penaltiesLoading, setPenaltiesLoading] = useState(false)
 
   // =========================================================
   // FORMAT CURRENCY
@@ -120,12 +123,44 @@ const Commission = () => {
   }
 
   // =========================================================
+  // GET STAFF PENALTIES
+  // =========================================================
+  // Expected route: GET /api/v1/staff-penalties
+  // It should return { penalties: [...] } or { staffPenalties: [...] }.
+  // Only approved, not-yet-fully-deducted penalties are included in the
+  // payable deduction preview. The commission controller remains responsible
+  // for applying the actual deduction when a payout is recorded.
+
+  const getStaffPenalties = async () => {
+    try {
+      setPenaltiesLoading(true)
+      const token = localStorage.getItem('token')
+      const response = await axios.get(`${API_URL}api/v1/staff-penalties`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      setStaffPenalties(
+        response.data.penalties ||
+        response.data.staffPenalties ||
+        response.data.data ||
+        [],
+      )
+    } catch (error) {
+      console.error('Staff Penalty Error:', error)
+      // Keep commission loading independent if the penalties route is not
+      // mounted yet. The payout controller still performs its own deduction.
+      setStaffPenalties([])
+    } finally {
+      setPenaltiesLoading(false)
+    }
+  }
+
+  // =========================================================
   // INITIAL LOAD
   // =========================================================
 
   useEffect(() => {
     const fetchData = async () => {
-      await Promise.all([getCommissions(), getStaffs()])
+      await Promise.all([getCommissions(), getStaffs(), getStaffPenalties()])
     }
 
     fetchData()
@@ -174,6 +209,70 @@ const Commission = () => {
 
     return false
   }
+
+  // =========================================================
+  // PENALTY HELPERS AND FILTERED PENALTIES
+  // =========================================================
+
+  const getPenaltyBalance = (penalty) => {
+    const total = Number(penalty.penaltyAmount || 0)
+    const deducted = Number(penalty.deductedAmount || 0)
+    return Math.max(total - deducted, 0)
+  }
+
+  const filteredPenalties = useMemo(() => {
+    return staffPenalties.filter((penalty) => {
+      const penaltyStaffId = penalty.StaffId ?? penalty.staffId ?? penalty.Staff?.id
+      const staffMatch =
+        selectedStaff === '' || String(penaltyStaffId) === String(selectedStaff)
+
+      const penaltyStatus = String(penalty.status || '').toLowerCase()
+      const statusMatch =
+        statusFilter === '' ||
+        (statusFilter === 'pending' && ['pending', 'approved'].includes(penaltyStatus)) ||
+        (statusFilter === 'paid' && penaltyStatus === 'deducted')
+
+      const penaltyDate = penalty.penaltyDate ? new Date(penalty.penaltyDate) : null
+      const monthMatch =
+        monthFilter === '' ||
+        (penaltyDate && penaltyDate.getMonth() + 1 === Number(monthFilter))
+      const yearMatch =
+        yearFilter === '' ||
+        (penaltyDate && penaltyDate.getFullYear() === Number(yearFilter))
+
+      let fromMatch = true
+      let toMatch = true
+      if (dateFrom) fromMatch = penaltyDate && penaltyDate >= new Date(`${dateFrom}T00:00:00`)
+      if (dateTo) toMatch = penaltyDate && penaltyDate <= new Date(`${dateTo}T23:59:59.999`)
+
+      const staffName =
+        penalty.Staff?.User?.fullname ||
+        penalty.Staff?.User?.name ||
+        penalty.Staff?.name ||
+        ''
+      const searchMatch =
+        `${staffName} ${penalty.reason || ''} ${penalty.penaltyType || ''}`
+          .toLowerCase()
+          .includes(search.toLowerCase())
+
+      return staffMatch && statusMatch && monthMatch && yearMatch &&
+        fromMatch && toMatch && searchMatch
+    })
+  }, [staffPenalties, selectedStaff, statusFilter, monthFilter, yearFilter, dateFrom, dateTo, search])
+
+  const approvedPenaltyBalance = useMemo(() => {
+    return filteredPenalties.reduce((sum, penalty) => {
+      if (String(penalty.status || '').toLowerCase() !== 'approved') return sum
+      return sum + getPenaltyBalance(penalty)
+    }, 0)
+  }, [filteredPenalties])
+
+  const pendingPenaltyAmount = useMemo(() => {
+    return filteredPenalties.reduce((sum, penalty) => {
+      if (!['pending', 'approved'].includes(String(penalty.status || '').toLowerCase())) return sum
+      return sum + getPenaltyBalance(penalty)
+    }, 0)
+  }, [filteredPenalties])
 
   // =========================================================
   // FILTERED COMMISSIONS
@@ -263,6 +362,11 @@ const Commission = () => {
     return pendingFilteredCommissions.reduce((sum, item) => sum + getCurrentCommission(item), 0)
   }, [pendingFilteredCommissions])
 
+  // Gross pending commission less the approved penalty balance is the
+  // estimated cash payout. The backend applies the exact deduction at payment.
+  const estimatedPenaltyDeduction = Math.min(approvedPenaltyBalance, bulkPendingTotal)
+  const estimatedNetPayout = Math.max(bulkPendingTotal - estimatedPenaltyDeduction, 0)
+
   // =========================================================
   // SELECTED STAFF NAME
   // =========================================================
@@ -308,6 +412,9 @@ const Commission = () => {
   const returnedCommission = filteredCommissions.reduce((sum, item) => {
     return sum + Number(item.returnedCommissionAmount || 0)
   }, 0)
+
+  // Penalty KPIs are scoped by the same staff/date/status filters.
+  const netPendingCommission = Math.max(pendingCommission - approvedPenaltyBalance, 0)
 
   // =========================================================
   // RESET FILTERS
@@ -584,6 +691,20 @@ const Commission = () => {
 
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Commissions')
 
+    const penaltyWorksheet = XLSX.utils.json_to_sheet(
+      filteredPenalties.map((penalty) => ({
+        Staff: penalty.Staff?.User?.fullname || penalty.Staff?.User?.name || penalty.Staff?.name || `Staff #${penalty.StaffId || penalty.staffId || '-'}`,
+        Type: penalty.penaltyType,
+        Reason: penalty.reason || '',
+        PenaltyAmount: Number(penalty.penaltyAmount || 0),
+        DeductedAmount: Number(penalty.deductedAmount || 0),
+        OutstandingBalance: getPenaltyBalance(penalty),
+        Date: penalty.penaltyDate,
+        Status: penalty.status,
+      })),
+    )
+    XLSX.utils.book_append_sheet(workbook, penaltyWorksheet, 'Staff Penalties')
+
     XLSX.writeFile(workbook, 'CommissionReport.xlsx')
   }
 
@@ -648,7 +769,7 @@ const Commission = () => {
               <CButton
                 color="light"
                 className="me-2 border"
-                onClick={getCommissions}
+                onClick={() => Promise.all([getCommissions(), getStaffPenalties()])}
                 disabled={loading || bulkPaying}
               >
                 <CIcon icon={cilReload} className="me-2" />
@@ -788,6 +909,40 @@ const Commission = () => {
                   <CIcon icon={cilLoopCircular} className="text-danger" />
                 </div>
               </div>
+            </CCardBody>
+          </CCard>
+        </CCol>
+
+        {/* APPROVED PENALTY DEDUCTIONS */}
+        <CCol sm={6} xl={3} className="mb-3 mb-xl-0">
+          <CCard className="border-0 shadow-sm h-100">
+            <CCardBody>
+              <div className="text-body-secondary small fw-semibold mb-2">
+                APPROVED PENALTIES
+              </div>
+              <h4 className="fw-bold mb-1 text-danger">
+                {formatCurrency(approvedPenaltyBalance)}
+              </h4>
+              <small className="text-body-secondary">
+                {filteredPenalties.filter((p) => p.status === 'approved' && getPenaltyBalance(p) > 0).length} approved outstanding penalty record(s)
+              </small>
+            </CCardBody>
+          </CCard>
+        </CCol>
+
+        {/* ESTIMATED NET PENDING */}
+        <CCol sm={6} xl={3} className="mb-3 mb-xl-0">
+          <CCard className="border-0 shadow-sm h-100">
+            <CCardBody>
+              <div className="text-body-secondary small fw-semibold mb-2">
+                NET PENDING PAYOUT
+              </div>
+              <h4 className="fw-bold mb-1 text-success">
+                {formatCurrency(netPendingCommission)}
+              </h4>
+              <small className="text-body-secondary">
+                Pending commission less approved penalties
+              </small>
             </CCardBody>
           </CCard>
         </CCol>
@@ -982,7 +1137,7 @@ const Commission = () => {
 
               <CCol md={5} className="text-md-end mt-3 mt-md-0">
                 <div className="mb-2">
-                  <small className="text-body-secondary d-block">TOTAL TO PAY</small>
+                  <small className="text-body-secondary d-block">GROSS COMMISSION</small>
 
                   <span
                     className="fw-bold text-success"
@@ -991,6 +1146,22 @@ const Commission = () => {
                     }}
                   >
                     {formatCurrency(bulkPendingTotal)}
+                  </span>
+                </div>
+
+                <div className="mb-2">
+                  <small className="text-body-secondary d-block">
+                    APPROVED PENALTY DEDUCTION
+                  </small>
+                  <span className="fw-semibold text-danger">
+                    - {formatCurrency(estimatedPenaltyDeduction)}
+                  </span>
+                </div>
+
+                <div className="mb-3">
+                  <small className="text-body-secondary d-block">ESTIMATED CASH PAYOUT</small>
+                  <span className="fw-bold text-success" style={{ fontSize: '24px' }}>
+                    {formatCurrency(estimatedNetPayout)}
                   </span>
                 </div>
 
@@ -1281,6 +1452,84 @@ const Commission = () => {
       </CCard>
 
       {/* =====================================================
+          STAFF PENALTY DEDUCTIONS
+      ====================================================== */}
+      <CCard className="border-0 shadow-sm mt-4">
+        <CCardHeader className="bg-white border-0 p-4">
+          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+              <h5 className="fw-bold mb-1">Staff Penalty Deductions</h5>
+              <div className="text-body-secondary small">
+                Approved penalties are automatically offset against the selected staff member's commission when payment is recorded.
+              </div>
+            </div>
+            <CBadge color="danger" className="px-3 py-2">
+              Outstanding: {formatCurrency(approvedPenaltyBalance)}
+            </CBadge>
+          </div>
+        </CCardHeader>
+        <CCardBody className="p-0">
+          {penaltiesLoading ? (
+            <div className="text-center py-4"><CSpinner size="sm" /> <span className="ms-2">Loading penalties...</span></div>
+          ) : filteredPenalties.length === 0 ? (
+            <div className="text-center text-body-secondary py-4">
+              No staff penalties match the selected filters.
+            </div>
+          ) : (
+            <div className="table-responsive">
+              <CTable hover align="middle" className="mb-0">
+                <CTableHead>
+                  <CTableRow>
+                    <CTableHeaderCell className="px-4">Staff</CTableHeaderCell>
+                    <CTableHeaderCell>Penalty Type</CTableHeaderCell>
+                    <CTableHeaderCell>Reason</CTableHeaderCell>
+                    <CTableHeaderCell className="text-end">Penalty</CTableHeaderCell>
+                    <CTableHeaderCell className="text-end">Deducted</CTableHeaderCell>
+                    <CTableHeaderCell className="text-end">Balance</CTableHeaderCell>
+                    <CTableHeaderCell>Date</CTableHeaderCell>
+                    <CTableHeaderCell>Status</CTableHeaderCell>
+                  </CTableRow>
+                </CTableHead>
+                <CTableBody>
+                  {filteredPenalties.map((penalty) => {
+                    const deducted = Number(penalty.deductedAmount || 0)
+                    const balance = getPenaltyBalance(penalty)
+                    const staffName =
+                      penalty.Staff?.User?.fullname ||
+                      penalty.Staff?.User?.name ||
+                      penalty.Staff?.name ||
+                      staffs.find((staff) => String(staff.id) === String(penalty.StaffId ?? penalty.staffId))?.User?.fullname ||
+                      `Staff #${penalty.StaffId ?? penalty.staffId ?? '-'}`
+                    const status = String(penalty.status || 'pending').toLowerCase()
+                    return (
+                      <CTableRow key={penalty.id}>
+                        <CTableDataCell className="px-4 fw-semibold">{staffName}</CTableDataCell>
+                        <CTableDataCell>
+                          <CBadge color="secondary">{String(penalty.penaltyType || '').replaceAll('_', ' ')}</CBadge>
+                        </CTableDataCell>
+                        <CTableDataCell>{penalty.reason || '-'}</CTableDataCell>
+                        <CTableDataCell className="text-end">{formatCurrency(penalty.penaltyAmount)}</CTableDataCell>
+                        <CTableDataCell className="text-end text-success">{formatCurrency(deducted)}</CTableDataCell>
+                        <CTableDataCell className="text-end fw-semibold text-danger">{formatCurrency(balance)}</CTableDataCell>
+                        <CTableDataCell>
+                          {penalty.penaltyDate ? new Date(penalty.penaltyDate).toLocaleDateString('en-NG') : '-'}
+                        </CTableDataCell>
+                        <CTableDataCell>
+                          <CBadge color={status === 'deducted' ? 'success' : status === 'approved' ? 'warning' : status === 'waived' ? 'secondary' : 'info'}>
+                            {status.toUpperCase()}
+                          </CBadge>
+                        </CTableDataCell>
+                      </CTableRow>
+                    )
+                  })}
+                </CTableBody>
+              </CTable>
+            </div>
+          )}
+        </CCardBody>
+      </CCard>
+
+      {/* =====================================================
           FOOTER SUMMARY
       ====================================================== */}
 
@@ -1290,7 +1539,11 @@ const Commission = () => {
             Commission figures are based on the currently selected filters.
           </small>
 
-          <strong className="text-primary">Total: {formatCurrency(totalCommission)}</strong>
+          <div className="text-end">
+            <div><strong className="text-primary">Total Commission: {formatCurrency(totalCommission)}</strong></div>
+            <div className="small text-danger">Approved Penalties: - {formatCurrency(approvedPenaltyBalance)}</div>
+            <div><strong className="text-success">Net Pending: {formatCurrency(netPendingCommission)}</strong></div>
+          </div>
         </div>
       )}
     </div>
