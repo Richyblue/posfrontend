@@ -35,6 +35,7 @@ import {
   cilReload,
   cilArrowRight,
   cilSearch,
+  cilMoney,
 } from '@coreui/icons'
 
 // =====================================================
@@ -92,6 +93,29 @@ const getAttendanceDateKey = (item) => {
   })
 }
 
+const getPenaltyDateKey = (item) => {
+  const date = item?.penaltyDate || item?.createdAt
+  if (!date) return 'unknown-date'
+  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(date)) return date.slice(0, 10)
+  const parsed = new Date(date)
+  if (Number.isNaN(parsed.getTime())) return 'unknown-date'
+  return parsed.toLocaleDateString('en-CA', { timeZone: TIMEZONE })
+}
+
+const getPenaltyStaff = (penalty) => penalty?.staff || penalty?.Staff || {}
+
+const getPenaltyStaffId = (item) => String(
+  item?.StaffId || item?.staffId || getPenaltyStaff(item)?.id || '',
+)
+
+const getPenaltyAmount = (item) => Math.max(Number(item?.penaltyAmount || 0), 0)
+
+const formatCurrency = (amount) => new Intl.NumberFormat('en-NG', {
+  style: 'currency',
+  currency: 'NGN',
+  maximumFractionDigits: 2,
+}).format(Number(amount || 0))
+
 const getRecordTimestamp = (item) => {
   const value =
     item?.updatedAt ||
@@ -114,6 +138,7 @@ const AttendanceDashboard = () => {
   const [kpis, setKpis] = useState(null)
   const [attendance, setAttendance] = useState([])
   const [activities, setActivities] = useState([])
+  const [penalties, setPenalties] = useState([])
 
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -121,6 +146,9 @@ const AttendanceDashboard = () => {
 
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const [staffFilter, setStaffFilter] = useState('all')
 
   const [selectedAttendance, setSelectedAttendance] = useState(null)
 
@@ -155,6 +183,8 @@ const AttendanceDashboard = () => {
         Accept: 'application/json',
       }
 
+      // Keep the original dashboard requests independent of the optional
+      // penalties endpoint so a penalties API issue cannot break attendance.
       const [kpiResponse, attendanceResponse, activityResponse] = await Promise.all([
         axios.get(`${API_URL}/attendance/dashboard`, { headers }),
         axios.get(`${API_URL}/attendance/today`, { headers }),
@@ -178,6 +208,19 @@ const AttendanceDashboard = () => {
           ? activityData
           : activityData?.activities || [],
       )
+
+      try {
+        const penaltyResponse = await axios.get(`${API_URL}/staff-penalties`, { headers })
+        const penaltyData = getResponseData(penaltyResponse)
+        setPenalties(
+          Array.isArray(penaltyData)
+            ? penaltyData
+            : penaltyData?.penalties || penaltyData?.staffPenalties || [],
+        )
+      } catch (penaltyError) {
+        console.warn('STAFF PENALTIES LOAD ERROR:', penaltyError)
+        setPenalties([])
+      }
     } catch (err) {
       console.error('ATTENDANCE DASHBOARD ERROR:', err)
 
@@ -440,6 +483,46 @@ const AttendanceDashboard = () => {
   ]
 
   // =====================================================
+  // STAFF OPTIONS FOR DATE / STAFF FILTERS
+  // =====================================================
+
+  const staffOptions = useMemo(() => {
+    const staffMap = new Map()
+    ;[...uniqueAttendance, ...penalties].forEach((item) => {
+      const staff = item?.Staff || item?.staff || getPenaltyStaff(item)
+      const id = item?.staffId || item?.StaffId || staff?.id
+      if (id !== undefined && id !== null) {
+        staffMap.set(String(id), getStaffName(staff))
+      }
+    })
+    return Array.from(staffMap.entries()).sort((a, b) => a[1].localeCompare(b[1]))
+  }, [uniqueAttendance, penalties])
+
+  // =====================================================
+  // FILTER PENALTIES + PENALTY KPIs
+  // =====================================================
+
+  const filteredPenalties = useMemo(() => penalties.filter((item) => {
+    const dateKey = getPenaltyDateKey(item)
+    const staffId = getPenaltyStaffId(item)
+    const matchesDate = (!dateFrom || dateKey >= dateFrom) && (!dateTo || dateKey <= dateTo)
+    const matchesStaff = staffFilter === 'all' || staffId === String(staffFilter)
+    return matchesDate && matchesStaff
+  }), [penalties, dateFrom, dateTo, staffFilter])
+
+  const penaltyKpis = useMemo(() => {
+    const total = filteredPenalties.reduce((sum, item) => sum + getPenaltyAmount(item), 0)
+    const approved = filteredPenalties.filter((item) => String(item?.status || '').toLowerCase() === 'approved')
+    const pending = filteredPenalties.filter((item) => String(item?.status || '').toLowerCase() === 'pending')
+    return {
+      total,
+      approved: approved.reduce((sum, item) => sum + Math.max(getPenaltyAmount(item) - Number(item?.deductedAmount || 0), 0), 0),
+      pending: pending.reduce((sum, item) => sum + getPenaltyAmount(item), 0),
+      count: filteredPenalties.length,
+    }
+  }, [filteredPenalties])
+
+  // =====================================================
   // FILTER ATTENDANCE
   // =====================================================
 
@@ -458,6 +541,11 @@ const AttendanceDashboard = () => {
         fullname.includes(searchValue) ||
         position.includes(searchValue) ||
         email.includes(searchValue)
+
+      const attendanceDateKey = getAttendanceDateKey(item)
+      const itemStaffId = String(item?.staffId || item?.StaffId || staff?.id || '')
+      const matchesDate = (!dateFrom || attendanceDateKey >= dateFrom) && (!dateTo || attendanceDateKey <= dateTo)
+      const matchesStaff = staffFilter === 'all' || itemStaffId === String(staffFilter)
 
       const attendanceStatus = String(item?.status || '').toLowerCase()
       const liveStatus = getLiveStatus(item)
@@ -489,20 +577,20 @@ const AttendanceDashboard = () => {
           matchesStatus = true
       }
 
-      return matchesSearch && matchesStatus
+      return matchesSearch && matchesStatus && matchesDate && matchesStaff
     })
-  }, [uniqueAttendance, search, statusFilter, getLiveStatus])
+  }, [uniqueAttendance, search, statusFilter, getLiveStatus, dateFrom, dateTo, staffFilter])
 
   // =====================================================
   // LIVE STAFF LIST
   // =====================================================
 
   const liveStaff = useMemo(() => {
-    return uniqueAttendance.map((item) => ({
+    return filteredAttendance.map((item) => ({
       ...item,
       liveStatus: getLiveStatus(item),
     }))
-  }, [uniqueAttendance, getLiveStatus])
+  }, [filteredAttendance, getLiveStatus])
 
   // =====================================================
   // LOADING SCREEN
@@ -1096,6 +1184,15 @@ const AttendanceDashboard = () => {
             background="#edf3f5"
           />
         </CCol>
+        <CCol xs={12} sm={6} xl={3}>
+          <KpiCard title="Total Penalty Amount" value={formatCurrency(penaltyKpis.total)} subtitle={`${penaltyKpis.count} penalty records`} icon={cilMoney} color="#bd4c4c" background="#f9ebeb" />
+        </CCol>
+        <CCol xs={12} sm={6} xl={3}>
+          <KpiCard title="Approved Penalties" value={formatCurrency(penaltyKpis.approved)} subtitle="Outstanding approved deductions" icon={cilMoney} color="#b17b29" background="#faf2e3" />
+        </CCol>
+        <CCol xs={12} sm={6} xl={3}>
+          <KpiCard title="Pending Penalties" value={formatCurrency(penaltyKpis.pending)} subtitle="Awaiting approval" icon={cilMoney} color="#8067a8" background="#f1edf7" />
+        </CCol>
       </CRow>
 
       {/* =====================================================
@@ -1115,6 +1212,18 @@ const AttendanceDashboard = () => {
 
             <CCol lg={7}>
               <CRow className="g-2">
+                <CCol sm={4}>
+                  <CFormInput type="date" className="luxury-input" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="Date from" />
+                </CCol>
+                <CCol sm={4}>
+                  <CFormInput type="date" className="luxury-input" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label="Date to" />
+                </CCol>
+                <CCol sm={4}>
+                  <CFormSelect className="luxury-input" value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)}>
+                    <option value="all">All Staff</option>
+                    {staffOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                  </CFormSelect>
+                </CCol>
                 <CCol sm={7}>
                   <div className="position-relative">
                     <CIcon
@@ -1294,6 +1403,56 @@ const AttendanceDashboard = () => {
                   )
                 })
               )}
+            </CTableBody>
+          </CTable>
+        </div>
+      </div>
+
+      {/* =====================================================
+          STAFF PENALTIES
+      ===================================================== */}
+
+      <div className="section-card mb-4">
+        <div className="section-header">
+          <div className="section-heading">Staff Penalties</div>
+          <div className="section-description">Penalty records for the selected date range and staff member</div>
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+          <CTable hover responsive className="luxury-table mb-0 align-middle">
+            <CTableHead>
+              <CTableRow>
+                <CTableHeaderCell>Staff Member</CTableHeaderCell>
+                <CTableHeaderCell>Penalty Date</CTableHeaderCell>
+                <CTableHeaderCell>Penalty Type</CTableHeaderCell>
+                <CTableHeaderCell>Reason</CTableHeaderCell>
+                <CTableHeaderCell>Penalty Amount</CTableHeaderCell>
+                <CTableHeaderCell>Already Deducted</CTableHeaderCell>
+                <CTableHeaderCell>Balance</CTableHeaderCell>
+                <CTableHeaderCell>Status</CTableHeaderCell>
+              </CTableRow>
+            </CTableHead>
+            <CTableBody>
+              {filteredPenalties.length === 0 ? (
+                <CTableRow><CTableDataCell colSpan={8}><div className="empty-state">No penalty records found for the selected filters.</div></CTableDataCell></CTableRow>
+              ) : filteredPenalties.map((item) => {
+                const staff = getPenaltyStaff(item)
+                const amount = getPenaltyAmount(item)
+                const deducted = Math.max(Number(item?.deductedAmount || 0), 0)
+                const status = String(item?.status || 'pending').toLowerCase()
+                const badgeColor = status === 'approved' ? 'warning' : status === 'deducted' ? 'success' : status === 'waived' ? 'secondary' : 'info'
+                return (
+                  <CTableRow key={item.id}>
+                    <CTableDataCell><div className="staff-name">{getStaffName(staff)}</div><div className="staff-secondary">{getStaffPosition(staff)}</div></CTableDataCell>
+                    <CTableDataCell>{item.penaltyDate ? formatFullDate(item.penaltyDate) : '--'}</CTableDataCell>
+                    <CTableDataCell>{String(item.penaltyType || '--').replace(/_/g, ' ')}</CTableDataCell>
+                    <CTableDataCell>{item.reason || '--'}</CTableDataCell>
+                    <CTableDataCell className="fw-bold">{formatCurrency(amount)}</CTableDataCell>
+                    <CTableDataCell>{formatCurrency(deducted)}</CTableDataCell>
+                    <CTableDataCell className="fw-bold">{formatCurrency(Math.max(amount - deducted, 0))}</CTableDataCell>
+                    <CTableDataCell><CBadge color={badgeColor} className="luxury-badge">{status}</CBadge></CTableDataCell>
+                  </CTableRow>
+                )
+              })}
             </CTableBody>
           </CTable>
         </div>
