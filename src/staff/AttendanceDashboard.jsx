@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import axios from 'axios'
 
@@ -71,7 +70,9 @@ const getStaffPosition = (staff) => {
 }
 
 const getActivityAction = (activity) => {
-  return String(activity?.action || '').trim().toUpperCase()
+  return String(activity?.action || '')
+    .trim()
+    .toUpperCase()
 }
 
 const getAttendanceDateKey = (item) => {
@@ -104,24 +105,20 @@ const getPenaltyDateKey = (item) => {
 
 const getPenaltyStaff = (penalty) => penalty?.staff || penalty?.Staff || {}
 
-const getPenaltyStaffId = (item) => String(
-  item?.StaffId || item?.staffId || getPenaltyStaff(item)?.id || '',
-)
+const getPenaltyStaffId = (item) =>
+  String(item?.StaffId || item?.staffId || getPenaltyStaff(item)?.id || '')
 
 const getPenaltyAmount = (item) => Math.max(Number(item?.penaltyAmount || 0), 0)
 
-const formatCurrency = (amount) => new Intl.NumberFormat('en-NG', {
-  style: 'currency',
-  currency: 'NGN',
-  maximumFractionDigits: 2,
-}).format(Number(amount || 0))
+const formatCurrency = (amount) =>
+  new Intl.NumberFormat('en-NG', {
+    style: 'currency',
+    currency: 'NGN',
+    maximumFractionDigits: 2,
+  }).format(Number(amount || 0))
 
 const getRecordTimestamp = (item) => {
-  const value =
-    item?.updatedAt ||
-    item?.createdAt ||
-    item?.clockIn ||
-    item?.attendanceDate
+  const value = item?.updatedAt || item?.createdAt || item?.clockIn || item?.attendanceDate
 
   if (!value) return 0
 
@@ -187,7 +184,7 @@ const AttendanceDashboard = () => {
       // penalties endpoint so a penalties API issue cannot break attendance.
       const [kpiResponse, attendanceResponse, activityResponse] = await Promise.all([
         axios.get(`${API_URL}/attendance/dashboard`, { headers }),
-        axios.get(`${API_URL}/attendance/today`, { headers }),
+        axios.get(`${API_URL}/attendance/history`, { headers }),
         axios.get(`${API_URL}/attendance/activities?limit=50`, { headers }),
       ])
 
@@ -198,16 +195,10 @@ const AttendanceDashboard = () => {
       setKpis(kpiData || {})
 
       setAttendance(
-        Array.isArray(attendanceData)
-          ? attendanceData
-          : attendanceData?.attendance || [],
+        Array.isArray(attendanceData) ? attendanceData : attendanceData?.attendance || [],
       )
 
-      setActivities(
-        Array.isArray(activityData)
-          ? activityData
-          : activityData?.activities || [],
-      )
+      setActivities(Array.isArray(activityData) ? activityData : activityData?.activities || [])
 
       try {
         const penaltyResponse = await axios.get(`${API_URL}/staff-penalties`, { headers })
@@ -224,11 +215,7 @@ const AttendanceDashboard = () => {
     } catch (err) {
       console.error('ATTENDANCE DASHBOARD ERROR:', err)
 
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          'Unable to load attendance dashboard.',
-      )
+      setError(err.response?.data?.message || err.message || 'Unable to load attendance dashboard.')
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -259,11 +246,7 @@ const AttendanceDashboard = () => {
     const records = new Map()
 
     attendance.forEach((item) => {
-      const staffId =
-        item?.staffId ||
-        item?.Staff?.id ||
-        item?.staff?.id ||
-        item?.StaffId
+      const staffId = item?.staffId || item?.Staff?.id || item?.staff?.id || item?.StaffId
 
       // If there is no staff ID, retain the record using its own ID.
       const identity = staffId || `record-${item?.id}`
@@ -273,10 +256,7 @@ const AttendanceDashboard = () => {
 
       const existing = records.get(uniqueKey)
 
-      if (
-        !existing ||
-        getRecordTimestamp(item) >= getRecordTimestamp(existing)
-      ) {
+      if (!existing || getRecordTimestamp(item) >= getRecordTimestamp(existing)) {
         records.set(uniqueKey, item)
       }
     })
@@ -386,13 +366,25 @@ const AttendanceDashboard = () => {
   const getStatusBadge = (status) => {
     switch (String(status || '').toLowerCase()) {
       case 'present':
-        return <CBadge color="success" className="luxury-badge">Present</CBadge>
+        return (
+          <CBadge color="success" className="luxury-badge">
+            Present
+          </CBadge>
+        )
 
       case 'late':
-        return <CBadge color="warning" className="luxury-badge">Late</CBadge>
+        return (
+          <CBadge color="warning" className="luxury-badge">
+            Late
+          </CBadge>
+        )
 
       case 'absent':
-        return <CBadge color="danger" className="luxury-badge">Absent</CBadge>
+        return (
+          <CBadge color="danger" className="luxury-badge">
+            Absent
+          </CBadge>
+        )
 
       default:
         return (
@@ -408,66 +400,62 @@ const AttendanceDashboard = () => {
   // Uses the latest GO_OUT / RETURN activity.
   // =====================================================
 
-  const getLiveStatus = useCallback((item) => {
-    if (item?.clockOut) {
-      return {
-        label: 'Clocked Out',
-        color: 'secondary',
-        key: 'clockedout',
+  const getLiveStatus = useCallback(
+    (item) => {
+      if (item?.clockOut) {
+        return {
+          label: 'Clocked Out',
+          color: 'secondary',
+          key: 'clockedout',
+        }
       }
-    }
 
-    if (!item?.clockIn) {
-      return {
-        label: 'Not Clocked In',
-        color: 'danger',
-        key: 'notclocked',
+      if (!item?.clockIn) {
+        return {
+          label: 'Not Clocked In',
+          color: 'danger',
+          key: 'notclocked',
+        }
       }
-    }
 
-    const relevantActivities = uniqueActivities
-      .filter((activity) => {
-        const sameRecord =
-          String(activity?.recordId) === String(item?.id)
+      const relevantActivities = uniqueActivities
+        .filter((activity) => {
+          const sameRecord = String(activity?.recordId) === String(item?.id)
 
-        const action = getActivityAction(activity)
+          const action = getActivityAction(activity)
 
-        return (
-          sameRecord &&
-          ['GO_OUT', 'RETURN', 'RETURN_BACK'].includes(action)
-        )
-      })
-      .sort((a, b) => {
-        return (
-          new Date(b.createdAt || 0).getTime() -
-          new Date(a.createdAt || 0).getTime()
-        )
-      })
+          return sameRecord && ['GO_OUT', 'RETURN', 'RETURN_BACK'].includes(action)
+        })
+        .sort((a, b) => {
+          return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        })
 
-    const latestAction = getActivityAction(relevantActivities[0])
+      const latestAction = getActivityAction(relevantActivities[0])
 
-    if (latestAction === 'GO_OUT') {
-      return {
-        label: 'Outside',
-        color: 'warning',
-        key: 'out',
+      if (latestAction === 'GO_OUT') {
+        return {
+          label: 'Outside',
+          color: 'warning',
+          key: 'out',
+        }
       }
-    }
 
-    if (latestAction === 'RETURN' || latestAction === 'RETURN_BACK') {
+      if (latestAction === 'RETURN' || latestAction === 'RETURN_BACK') {
+        return {
+          label: 'Inside',
+          color: 'success',
+          key: 'in',
+        }
+      }
+
       return {
         label: 'Inside',
         color: 'success',
         key: 'in',
       }
-    }
-
-    return {
-      label: 'Inside',
-      color: 'success',
-      key: 'in',
-    }
-  }, [uniqueActivities])
+    },
+    [uniqueActivities],
+  )
 
   // =====================================================
   // FILTER OPTIONS
@@ -502,21 +490,33 @@ const AttendanceDashboard = () => {
   // FILTER PENALTIES + PENALTY KPIs
   // =====================================================
 
-  const filteredPenalties = useMemo(() => penalties.filter((item) => {
-    const dateKey = getPenaltyDateKey(item)
-    const staffId = getPenaltyStaffId(item)
-    const matchesDate = (!dateFrom || dateKey >= dateFrom) && (!dateTo || dateKey <= dateTo)
-    const matchesStaff = staffFilter === 'all' || staffId === String(staffFilter)
-    return matchesDate && matchesStaff
-  }), [penalties, dateFrom, dateTo, staffFilter])
+  const filteredPenalties = useMemo(
+    () =>
+      penalties.filter((item) => {
+        const dateKey = getPenaltyDateKey(item)
+        const staffId = getPenaltyStaffId(item)
+        const matchesDate = (!dateFrom || dateKey >= dateFrom) && (!dateTo || dateKey <= dateTo)
+        const matchesStaff = staffFilter === 'all' || staffId === String(staffFilter)
+        return matchesDate && matchesStaff
+      }),
+    [penalties, dateFrom, dateTo, staffFilter],
+  )
 
   const penaltyKpis = useMemo(() => {
     const total = filteredPenalties.reduce((sum, item) => sum + getPenaltyAmount(item), 0)
-    const approved = filteredPenalties.filter((item) => String(item?.status || '').toLowerCase() === 'approved')
-    const pending = filteredPenalties.filter((item) => String(item?.status || '').toLowerCase() === 'pending')
+    const approved = filteredPenalties.filter(
+      (item) => String(item?.status || '').toLowerCase() === 'approved',
+    )
+    const pending = filteredPenalties.filter(
+      (item) => String(item?.status || '').toLowerCase() === 'pending',
+    )
     return {
       total,
-      approved: approved.reduce((sum, item) => sum + Math.max(getPenaltyAmount(item) - Number(item?.deductedAmount || 0), 0), 0),
+      approved: approved.reduce(
+        (sum, item) =>
+          sum + Math.max(getPenaltyAmount(item) - Number(item?.deductedAmount || 0), 0),
+        0,
+      ),
       pending: pending.reduce((sum, item) => sum + getPenaltyAmount(item), 0),
       count: filteredPenalties.length,
     }
@@ -544,7 +544,8 @@ const AttendanceDashboard = () => {
 
       const attendanceDateKey = getAttendanceDateKey(item)
       const itemStaffId = String(item?.staffId || item?.StaffId || staff?.id || '')
-      const matchesDate = (!dateFrom || attendanceDateKey >= dateFrom) && (!dateTo || attendanceDateKey <= dateTo)
+      const matchesDate =
+        (!dateFrom || attendanceDateKey >= dateFrom) && (!dateTo || attendanceDateKey <= dateTo)
       const matchesStaff = staffFilter === 'all' || itemStaffId === String(staffFilter)
 
       const attendanceStatus = String(item?.status || '').toLowerCase()
@@ -1093,12 +1094,7 @@ const AttendanceDashboard = () => {
       ===================================================== */}
 
       {error && (
-        <CAlert
-          color="danger"
-          dismissible
-          onClose={() => setError('')}
-          className="mb-4"
-        >
+        <CAlert color="danger" dismissible onClose={() => setError('')} className="mb-4">
           {error}
         </CAlert>
       )}
@@ -1185,13 +1181,34 @@ const AttendanceDashboard = () => {
           />
         </CCol>
         <CCol xs={12} sm={6} xl={3}>
-          <KpiCard title="Total Penalty Amount" value={formatCurrency(penaltyKpis.total)} subtitle={`${penaltyKpis.count} penalty records`} icon={cilMoney} color="#bd4c4c" background="#f9ebeb" />
+          <KpiCard
+            title="Total Penalty Amount"
+            value={formatCurrency(penaltyKpis.total)}
+            subtitle={`${penaltyKpis.count} penalty records`}
+            icon={cilMoney}
+            color="#bd4c4c"
+            background="#f9ebeb"
+          />
         </CCol>
         <CCol xs={12} sm={6} xl={3}>
-          <KpiCard title="Approved Penalties" value={formatCurrency(penaltyKpis.approved)} subtitle="Outstanding approved deductions" icon={cilMoney} color="#b17b29" background="#faf2e3" />
+          <KpiCard
+            title="Approved Penalties"
+            value={formatCurrency(penaltyKpis.approved)}
+            subtitle="Outstanding approved deductions"
+            icon={cilMoney}
+            color="#b17b29"
+            background="#faf2e3"
+          />
         </CCol>
         <CCol xs={12} sm={6} xl={3}>
-          <KpiCard title="Pending Penalties" value={formatCurrency(penaltyKpis.pending)} subtitle="Awaiting approval" icon={cilMoney} color="#8067a8" background="#f1edf7" />
+          <KpiCard
+            title="Pending Penalties"
+            value={formatCurrency(penaltyKpis.pending)}
+            subtitle="Awaiting approval"
+            icon={cilMoney}
+            color="#8067a8"
+            background="#f1edf7"
+          />
         </CCol>
       </CRow>
 
@@ -1213,15 +1230,35 @@ const AttendanceDashboard = () => {
             <CCol lg={7}>
               <CRow className="g-2">
                 <CCol sm={4}>
-                  <CFormInput type="date" className="luxury-input" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="Date from" />
+                  <CFormInput
+                    type="date"
+                    className="luxury-input"
+                    value={dateFrom}
+                    onChange={(e) => setDateFrom(e.target.value)}
+                    aria-label="Date from"
+                  />
                 </CCol>
                 <CCol sm={4}>
-                  <CFormInput type="date" className="luxury-input" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label="Date to" />
+                  <CFormInput
+                    type="date"
+                    className="luxury-input"
+                    value={dateTo}
+                    onChange={(e) => setDateTo(e.target.value)}
+                    aria-label="Date to"
+                  />
                 </CCol>
                 <CCol sm={4}>
-                  <CFormSelect className="luxury-input" value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)}>
+                  <CFormSelect
+                    className="luxury-input"
+                    value={staffFilter}
+                    onChange={(e) => setStaffFilter(e.target.value)}
+                  >
                     <option value="all">All Staff</option>
-                    {staffOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                    {staffOptions.map(([id, name]) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
                   </CFormSelect>
                 </CCol>
                 <CCol sm={7}>
@@ -1273,9 +1310,7 @@ const AttendanceDashboard = () => {
             <button
               key={option.value}
               type="button"
-              className={`filter-button ${
-                statusFilter === option.value ? 'active' : ''
-              }`}
+              className={`filter-button ${statusFilter === option.value ? 'active' : ''}`}
               onClick={() => setStatusFilter(option.value)}
             >
               {option.label}
@@ -1307,13 +1342,9 @@ const AttendanceDashboard = () => {
                     <div className="empty-state">
                       <CIcon icon={cilPeople} size="3xl" className="mb-3" />
 
-                      <div className="fw-bold">
-                        No attendance records found
-                      </div>
+                      <div className="fw-bold">No attendance records found</div>
 
-                      <small>
-                        Try changing your search or attendance filter.
-                      </small>
+                      <small>Try changing your search or attendance filter.</small>
                     </div>
                   </CTableDataCell>
                 </CTableRow>
@@ -1327,9 +1358,7 @@ const AttendanceDashboard = () => {
                     <CTableRow key={`${item.id}-${getAttendanceDateKey(item)}`}>
                       <CTableDataCell>
                         <div className="d-flex align-items-center">
-                          <div className="staff-avatar">
-                            {fullname.charAt(0).toUpperCase()}
-                          </div>
+                          <div className="staff-avatar">{fullname.charAt(0).toUpperCase()}</div>
 
                           <div>
                             <div className="staff-name">{fullname}</div>
@@ -1341,51 +1370,34 @@ const AttendanceDashboard = () => {
                         </div>
                       </CTableDataCell>
 
+                      <CTableDataCell>{getStaffPosition(staff)}</CTableDataCell>
+
                       <CTableDataCell>
-                        {getStaffPosition(staff)}
+                        {item.attendanceDate ? formatFullDate(item.attendanceDate) : '--'}
                       </CTableDataCell>
 
                       <CTableDataCell>
-                        {item.attendanceDate
-                          ? formatFullDate(item.attendanceDate)
-                          : '--'}
+                        <span className="fw-bold">{formatTime(item.clockIn)}</span>
                       </CTableDataCell>
 
-                      <CTableDataCell>
-                        <span className="fw-bold">
-                          {formatTime(item.clockIn)}
-                        </span>
-                      </CTableDataCell>
+                      <CTableDataCell>{getStatusBadge(item.status)}</CTableDataCell>
 
                       <CTableDataCell>
-                        {getStatusBadge(item.status)}
-                      </CTableDataCell>
-
-                      <CTableDataCell>
-                        <CBadge
-                          color={liveStatus.color}
-                          className="luxury-badge"
-                        >
+                        <CBadge color={liveStatus.color} className="luxury-badge">
                           {liveStatus.label}
                         </CBadge>
                       </CTableDataCell>
 
-                      <CTableDataCell>
-                        {formatTime(item.clockOut)}
-                      </CTableDataCell>
+                      <CTableDataCell>{formatTime(item.clockOut)}</CTableDataCell>
 
                       <CTableDataCell>
                         <span className="fw-bold">
-                          {item.workingHours != null
-                            ? `${item.workingHours}h`
-                            : '--'}
+                          {item.workingHours != null ? `${item.workingHours}h` : '--'}
                         </span>
                       </CTableDataCell>
 
                       <CTableDataCell>
-                        {item.overtime != null
-                          ? `${item.overtime}h`
-                          : '--'}
+                        {item.overtime != null ? `${item.overtime}h` : '--'}
                       </CTableDataCell>
 
                       <CTableDataCell>
@@ -1415,7 +1427,9 @@ const AttendanceDashboard = () => {
       <div className="section-card mb-4">
         <div className="section-header">
           <div className="section-heading">Staff Penalties</div>
-          <div className="section-description">Penalty records for the selected date range and staff member</div>
+          <div className="section-description">
+            Penalty records for the selected date range and staff member
+          </div>
         </div>
         <div style={{ overflowX: 'auto' }}>
           <CTable hover responsive className="luxury-table mb-0 align-middle">
@@ -1433,26 +1447,54 @@ const AttendanceDashboard = () => {
             </CTableHead>
             <CTableBody>
               {filteredPenalties.length === 0 ? (
-                <CTableRow><CTableDataCell colSpan={8}><div className="empty-state">No penalty records found for the selected filters.</div></CTableDataCell></CTableRow>
-              ) : filteredPenalties.map((item) => {
-                const staff = getPenaltyStaff(item)
-                const amount = getPenaltyAmount(item)
-                const deducted = Math.max(Number(item?.deductedAmount || 0), 0)
-                const status = String(item?.status || 'pending').toLowerCase()
-                const badgeColor = status === 'approved' ? 'warning' : status === 'deducted' ? 'success' : status === 'waived' ? 'secondary' : 'info'
-                return (
-                  <CTableRow key={item.id}>
-                    <CTableDataCell><div className="staff-name">{getStaffName(staff)}</div><div className="staff-secondary">{getStaffPosition(staff)}</div></CTableDataCell>
-                    <CTableDataCell>{item.penaltyDate ? formatFullDate(item.penaltyDate) : '--'}</CTableDataCell>
-                    <CTableDataCell>{String(item.penaltyType || '--').replace(/_/g, ' ')}</CTableDataCell>
-                    <CTableDataCell>{item.reason || '--'}</CTableDataCell>
-                    <CTableDataCell className="fw-bold">{formatCurrency(amount)}</CTableDataCell>
-                    <CTableDataCell>{formatCurrency(deducted)}</CTableDataCell>
-                    <CTableDataCell className="fw-bold">{formatCurrency(Math.max(amount - deducted, 0))}</CTableDataCell>
-                    <CTableDataCell><CBadge color={badgeColor} className="luxury-badge">{status}</CBadge></CTableDataCell>
-                  </CTableRow>
-                )
-              })}
+                <CTableRow>
+                  <CTableDataCell colSpan={8}>
+                    <div className="empty-state">
+                      No penalty records found for the selected filters.
+                    </div>
+                  </CTableDataCell>
+                </CTableRow>
+              ) : (
+                filteredPenalties.map((item) => {
+                  const staff = getPenaltyStaff(item)
+                  const amount = getPenaltyAmount(item)
+                  const deducted = Math.max(Number(item?.deductedAmount || 0), 0)
+                  const status = String(item?.status || 'pending').toLowerCase()
+                  const badgeColor =
+                    status === 'approved'
+                      ? 'warning'
+                      : status === 'deducted'
+                        ? 'success'
+                        : status === 'waived'
+                          ? 'secondary'
+                          : 'info'
+                  return (
+                    <CTableRow key={item.id}>
+                      <CTableDataCell>
+                        <div className="staff-name">{getStaffName(staff)}</div>
+                        <div className="staff-secondary">{getStaffPosition(staff)}</div>
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        {item.penaltyDate ? formatFullDate(item.penaltyDate) : '--'}
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        {String(item.penaltyType || '--').replace(/_/g, ' ')}
+                      </CTableDataCell>
+                      <CTableDataCell>{item.reason || '--'}</CTableDataCell>
+                      <CTableDataCell className="fw-bold">{formatCurrency(amount)}</CTableDataCell>
+                      <CTableDataCell>{formatCurrency(deducted)}</CTableDataCell>
+                      <CTableDataCell className="fw-bold">
+                        {formatCurrency(Math.max(amount - deducted, 0))}
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        <CBadge color={badgeColor} className="luxury-badge">
+                          {status}
+                        </CBadge>
+                      </CTableDataCell>
+                    </CTableRow>
+                  )
+                })
+              )}
             </CTableBody>
           </CTable>
         </div>
@@ -1463,7 +1505,6 @@ const AttendanceDashboard = () => {
       ===================================================== */}
 
       <CRow className="g-4 mb-4">
-
         {/* LIVE STAFF STATUS */}
 
         <CCol lg={5}>
@@ -1471,16 +1512,12 @@ const AttendanceDashboard = () => {
             <div className="section-header">
               <div className="section-heading">Live Staff Status</div>
 
-              <div className="section-description">
-                Current staff location and attendance state
-              </div>
+              <div className="section-description">Current staff location and attendance state</div>
             </div>
 
             <CCardBody style={{ maxHeight: 430, overflowY: 'auto' }}>
               {liveStaff.length === 0 ? (
-                <div className="empty-state">
-                  No staff attendance records available.
-                </div>
+                <div className="empty-state">No staff attendance records available.</div>
               ) : (
                 liveStaff.map((item) => {
                   const staff = item.Staff || item.staff || {}
@@ -1488,28 +1525,18 @@ const AttendanceDashboard = () => {
                   const liveStatus = item.liveStatus
 
                   return (
-                    <div
-                      key={`${item.id}-${getAttendanceDateKey(item)}`}
-                      className="live-row"
-                    >
+                    <div key={`${item.id}-${getAttendanceDateKey(item)}`} className="live-row">
                       <div className="d-flex align-items-center">
-                        <div className="staff-avatar">
-                          {fullname.charAt(0).toUpperCase()}
-                        </div>
+                        <div className="staff-avatar">{fullname.charAt(0).toUpperCase()}</div>
 
                         <div>
                           <div className="staff-name">{fullname}</div>
 
-                          <div className="staff-secondary">
-                            {getStaffPosition(staff)}
-                          </div>
+                          <div className="staff-secondary">{getStaffPosition(staff)}</div>
                         </div>
                       </div>
 
-                      <CBadge
-                        color={liveStatus.color}
-                        className="luxury-badge"
-                      >
+                      <CBadge color={liveStatus.color} className="luxury-badge">
                         {liveStatus.label}
                       </CBadge>
                     </div>
@@ -1527,17 +1554,13 @@ const AttendanceDashboard = () => {
             <div className="section-header">
               <div className="section-heading">Recent Staff Activities</div>
 
-              <div className="section-description">
-                Latest attendance kiosk transactions
-              </div>
+              <div className="section-description">Latest attendance kiosk transactions</div>
             </div>
 
             <CCardBody className="p-0">
               <div className="attendance-activity-list">
                 {sortedActivities.length === 0 ? (
-                  <div className="empty-state">
-                    No activities have been recorded.
-                  </div>
+                  <div className="empty-state">No activities have been recorded.</div>
                 ) : (
                   sortedActivities.map((activity) => (
                     <div
@@ -1605,14 +1628,7 @@ const AttendanceDashboard = () => {
 // KPI CARD
 // =====================================================
 
-const KpiCard = ({
-  title,
-  value,
-  subtitle,
-  icon,
-  color,
-  background,
-}) => {
+const KpiCard = ({ title, value, subtitle, icon, color, background }) => {
   return (
     <CCard className="luxury-card">
       <CCardBody className="d-flex align-items-center p-3">
@@ -1675,9 +1691,7 @@ const StaffDetailsModal = ({
     },
     {
       label: 'Attendance Date',
-      value: attendance?.attendanceDate
-        ? formatDateTime(attendance.attendanceDate)
-        : '--',
+      value: attendance?.attendanceDate ? formatDateTime(attendance.attendanceDate) : '--',
     },
     {
       label: 'Clock In',
@@ -1689,26 +1703,16 @@ const StaffDetailsModal = ({
     },
     {
       label: 'Working Hours',
-      value:
-        attendance?.workingHours != null
-          ? `${attendance.workingHours} hours`
-          : '--',
+      value: attendance?.workingHours != null ? `${attendance.workingHours} hours` : '--',
     },
     {
       label: 'Overtime',
-      value:
-        attendance?.overtime != null
-          ? `${attendance.overtime} hours`
-          : '--',
+      value: attendance?.overtime != null ? `${attendance.overtime} hours` : '--',
     },
   ]
 
   return (
-    <div
-      className="attendance-modal-overlay"
-      role="presentation"
-      onClick={onClose}
-    >
+    <div className="attendance-modal-overlay" role="presentation" onClick={onClose}>
       <CCard
         className="attendance-modal-card"
         role="dialog"
@@ -1754,9 +1758,7 @@ const StaffDetailsModal = ({
 
         <CCardBody className="p-4">
           <div className="text-center mb-4">
-            <div className="modal-gold-avatar">
-              {fullname.charAt(0).toUpperCase()}
-            </div>
+            <div className="modal-gold-avatar">{fullname.charAt(0).toUpperCase()}</div>
 
             <h5 className="fw-bold mb-1">{fullname}</h5>
 
@@ -1767,10 +1769,7 @@ const StaffDetailsModal = ({
             <div className="d-flex justify-content-center gap-2 flex-wrap">
               {getStatusBadge(attendance?.status)}
 
-              <CBadge
-                color={liveStatus.color}
-                className="luxury-badge"
-              >
+              <CBadge color={liveStatus.color} className="luxury-badge">
                 {liveStatus.label}
               </CBadge>
             </div>
