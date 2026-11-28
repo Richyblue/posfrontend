@@ -96,7 +96,7 @@ export const routes = [
 
   { path: '/charts', name: 'Charts', element: Charts },
   { path: '/forms/select', name: 'Select', element: Select },
-  { path: '/setting', name: 'Settings', element: Settings, roles: ['admin'] },
+  { path: '/setting', name: 'Settings', element: Settings, roles: ['admin', 'manager'] },
   { path: '/report', name: 'Report', element: Reports, roles: ['admin'] },
   {
     path: '/commission',
