@@ -364,7 +364,9 @@ const Dashboard = () => {
               </div>
 
               <div className="text-body-secondary">
-                Monitor sales, profitability, staff performance, inventory and business activity.
+                {isAdmin
+                  ? 'Monitor sales, profitability, staff performance, inventory and business activity.'
+                  : 'Monitor daily sales, transactions, customers, products and business activity.'}
               </div>
             </div>
           </CCol>
@@ -459,7 +461,7 @@ const Dashboard = () => {
                 </CCol>
               )}
 
-              {Number(dashboard.pendingCommission || 0) > 0 && (
+              {isAdmin && Number(dashboard.pendingCommission || 0) > 0 && (
                 <CCol md={4}>
                   <div className="p-3 rounded-3 border bg-info bg-opacity-10">
                     <div className="d-flex align-items-center">
@@ -536,34 +538,36 @@ const Dashboard = () => {
           </CCard>
         </CCol>
 
-        {/* TODAY PROFIT */}
+        {/* TODAY PROFIT - ADMIN ONLY */}
 
-        <CCol xs={12} sm={6} xl={3}>
-          <CCard className="border-0 shadow-sm h-100 w-100">
-            <CCardBody className="p-4">
-              <div className="d-flex justify-content-between align-items-start">
-                <div className="pe-2">
-                  <div className="text-body-secondary small mb-2">Today's Profit</div>
+        {isAdmin && (
+          <CCol xs={12} sm={6} xl={3}>
+            <CCard className="border-0 shadow-sm h-100 w-100">
+              <CCardBody className="p-4">
+                <div className="d-flex justify-content-between align-items-start">
+                  <div className="pe-2">
+                    <div className="text-body-secondary small mb-2">Today's Profit</div>
 
-                  <h3 className="fw-bold text-primary mb-1">{money(dashboard.todayProfit)}</h3>
+                    <h3 className="fw-bold text-primary mb-1">{money(dashboard.todayProfit)}</h3>
 
-                  <small className="text-body-secondary">Current profit</small>
+                    <small className="text-body-secondary">Current profit</small>
+                  </div>
+
+                  <div
+                    className="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center"
+                    style={{
+                      width: '52px',
+                      height: '52px',
+                      minWidth: '52px',
+                    }}
+                  >
+                    <CIcon icon={cilChartLine} className="text-primary" size="xl" />
+                  </div>
                 </div>
-
-                <div
-                  className="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center"
-                  style={{
-                    width: '52px',
-                    height: '52px',
-                    minWidth: '52px',
-                  }}
-                >
-                  <CIcon icon={cilChartLine} className="text-primary" size="xl" />
-                </div>
-              </div>
-            </CCardBody>
-          </CCard>
-        </CCol>
+              </CCardBody>
+            </CCard>
+          </CCol>
+        )}
 
         {/* TRANSACTIONS */}
 
@@ -638,12 +642,14 @@ const Dashboard = () => {
             <CCol>
               <h5 className="fw-bold mb-1">Sales Performance</h5>
 
-              <small className="text-body-secondary">Sales activity over the last 7 days</small>
+              <small className="text-body-secondary">
+                Daily sales activity for the last 7 days
+              </small>
             </CCol>
 
             <CCol xs="auto">
               <div className="text-end">
-                <small className="text-body-secondary d-block">7-Day Sales</small>
+                <small className="text-body-secondary d-block">7-Day Total Sales</small>
 
                 <strong className="fs-5">
                   {money(
@@ -814,106 +820,112 @@ const Dashboard = () => {
           </CRow>
         </>
       )}
-      {/* =====================================================
+      {isAdmin && (
+        <>
+          {/* =====================================================
           REVENUE & PROFITABILITY
       ====================================================== */}
 
-      <CRow className="mb-4 g-3">
-        <CCol lg={7}>
-          <CCard className="border-0 shadow-sm h-100">
-            <CCardHeader className="bg-white border-0 px-4 pt-4">
-              <h5 className="fw-bold mb-1">Revenue & Profitability</h5>
+          <CRow className="mb-4 g-3">
+            <CCol lg={7}>
+              <CCard className="border-0 shadow-sm h-100">
+                <CCardHeader className="bg-white border-0 px-4 pt-4">
+                  <h5 className="fw-bold mb-1">Revenue & Profitability</h5>
 
-              <small className="text-body-secondary">Sales composition and profitability</small>
-            </CCardHeader>
+                  <small className="text-body-secondary">Sales composition and profitability</small>
+                </CCardHeader>
 
-            <CCardBody className="px-4">
-              <CRow className="g-4">
-                <CCol sm={6}>
-                  <div className="text-body-secondary small mb-1">Gross Sales</div>
+                <CCardBody className="px-4">
+                  <CRow className="g-4">
+                    <CCol sm={6}>
+                      <div className="text-body-secondary small mb-1">Gross Sales</div>
 
-                  <div className="fs-4 fw-bold">{money(dashboard.grossSales)}</div>
-                </CCol>
+                      <div className="fs-4 fw-bold">{money(dashboard.grossSales)}</div>
+                    </CCol>
 
-                <CCol sm={6}>
-                  <div className="text-body-secondary small mb-1">Net Sales</div>
+                    <CCol sm={6}>
+                      <div className="text-body-secondary small mb-1">Net Sales</div>
 
-                  <div className="fs-4 fw-bold text-success">{money(dashboard.netSales)}</div>
-                </CCol>
+                      <div className="fs-4 fw-bold text-success">{money(dashboard.netSales)}</div>
+                    </CCol>
 
-                <CCol sm={6}>
-                  <div className="text-body-secondary small mb-1">Returns</div>
+                    <CCol sm={6}>
+                      <div className="text-body-secondary small mb-1">Returns</div>
 
-                  <div className="fs-4 fw-bold text-danger">{money(dashboard.totalReturns)}</div>
-                </CCol>
+                      <div className="fs-4 fw-bold text-danger">
+                        {money(dashboard.totalReturns)}
+                      </div>
+                    </CCol>
 
-                <CCol sm={6}>
-                  <div className="text-body-secondary small mb-1">Average Sale</div>
+                    <CCol sm={6}>
+                      <div className="text-body-secondary small mb-1">Average Sale</div>
 
-                  <div className="fs-4 fw-bold">{money(dashboard.averageSale)}</div>
-                </CCol>
-              </CRow>
+                      <div className="fs-4 fw-bold">{money(dashboard.averageSale)}</div>
+                    </CCol>
+                  </CRow>
 
-              <hr />
+                  <hr />
 
-              <div className="d-flex justify-content-between align-items-center mb-2">
-                <span className="text-body-secondary">Service Revenue</span>
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <span className="text-body-secondary">Service Revenue</span>
 
-                <strong>{money(dashboard.serviceRevenue)}</strong>
-              </div>
+                    <strong>{money(dashboard.serviceRevenue)}</strong>
+                  </div>
 
-              <CProgress
-                value={
-                  dashboard.netSales
-                    ? (Number(dashboard.serviceRevenue) / Number(dashboard.netSales)) * 100
-                    : 0
-                }
-                color="success"
-                className="mb-3"
-              />
+                  <CProgress
+                    value={
+                      dashboard.netSales
+                        ? (Number(dashboard.serviceRevenue) / Number(dashboard.netSales)) * 100
+                        : 0
+                    }
+                    color="success"
+                    className="mb-3"
+                  />
 
-              <div className="d-flex justify-content-between align-items-center mb-2">
-                <span className="text-body-secondary">Product Revenue</span>
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <span className="text-body-secondary">Product Revenue</span>
 
-                <strong>{money(dashboard.productRevenue)}</strong>
-              </div>
+                    <strong>{money(dashboard.productRevenue)}</strong>
+                  </div>
 
-              <CProgress
-                value={
-                  dashboard.netSales
-                    ? (Number(dashboard.productRevenue) / Number(dashboard.netSales)) * 100
-                    : 0
-                }
-                color="info"
-              />
-            </CCardBody>
-          </CCard>
-        </CCol>
+                  <CProgress
+                    value={
+                      dashboard.netSales
+                        ? (Number(dashboard.productRevenue) / Number(dashboard.netSales)) * 100
+                        : 0
+                    }
+                    color="info"
+                  />
+                </CCardBody>
+              </CCard>
+            </CCol>
 
-        <CCol lg={5}>
-          <CCard className="border-0 shadow-sm h-100">
-            <CCardHeader className="bg-white border-0 px-4 pt-4">
-              <h5 className="fw-bold mb-1">Profit Distribution</h5>
+            <CCol lg={5}>
+              <CCard className="border-0 shadow-sm h-100">
+                <CCardHeader className="bg-white border-0 px-4 pt-4">
+                  <h5 className="fw-bold mb-1">Profit Distribution</h5>
 
-              <small className="text-body-secondary">Current revenue allocation</small>
-            </CCardHeader>
+                  <small className="text-body-secondary">Current revenue allocation</small>
+                </CCardHeader>
 
-            <CCardBody className="px-4">
-              <div className="p-3 rounded-3 bg-primary bg-opacity-10 mb-3">
-                <div className="small text-body-secondary">Owner Profit</div>
+                <CCardBody className="px-4">
+                  <div className="p-3 rounded-3 bg-primary bg-opacity-10 mb-3">
+                    <div className="small text-body-secondary">Owner Profit</div>
 
-                <div className="fs-4 fw-bold text-primary">{money(dashboard.ownerProfit)}</div>
-              </div>
+                    <div className="fs-4 fw-bold text-primary">{money(dashboard.ownerProfit)}</div>
+                  </div>
 
-              <div className="p-3 rounded-3 bg-warning bg-opacity-10">
-                <div className="small text-body-secondary">Staff Share</div>
+                  <div className="p-3 rounded-3 bg-warning bg-opacity-10">
+                    <div className="small text-body-secondary">Staff Share</div>
 
-                <div className="fs-4 fw-bold text-warning">{money(dashboard.staffShare)}</div>
-              </div>
-            </CCardBody>
-          </CCard>
-        </CCol>
-      </CRow>
+                    <div className="fs-4 fw-bold text-warning">{money(dashboard.staffShare)}</div>
+                  </div>
+                </CCardBody>
+              </CCard>
+            </CCol>
+          </CRow>
+        </>
+      )}
 
       {/* =====================================================
           PAYMENT METHODS
@@ -1076,34 +1088,36 @@ const Dashboard = () => {
           </CCard>
         </CCol>
 
-        {/* INVENTORY VALUE */}
+        {/* INVENTORY VALUE - ADMIN ONLY */}
 
-        <CCol xs={12} sm={6} xl={3}>
-          <CCard className="border-0 shadow-sm h-100 w-100">
-            <CCardBody className="p-4">
-              <div className="d-flex justify-content-between align-items-start">
-                <div className="pe-2">
-                  <div className="text-body-secondary small mb-2">Inventory Value</div>
+        {isAdmin && (
+          <CCol xs={12} sm={6} xl={3}>
+            <CCard className="border-0 shadow-sm h-100 w-100">
+              <CCardBody className="p-4">
+                <div className="d-flex justify-content-between align-items-start">
+                  <div className="pe-2">
+                    <div className="text-body-secondary small mb-2">Inventory Value</div>
 
-                  <h3 className="fw-bold text-info mb-1">{money(dashboard.inventoryValue)}</h3>
+                    <h3 className="fw-bold text-info mb-1">{money(dashboard.inventoryValue)}</h3>
 
-                  <small className="text-body-secondary">Current stock value</small>
+                    <small className="text-body-secondary">Current stock value</small>
+                  </div>
+
+                  <div
+                    className="rounded-circle bg-info bg-opacity-10 d-flex align-items-center justify-content-center"
+                    style={{
+                      width: '52px',
+                      height: '52px',
+                      minWidth: '52px',
+                    }}
+                  >
+                    <CIcon icon={cilMoney} className="text-info" size="xl" />
+                  </div>
                 </div>
-
-                <div
-                  className="rounded-circle bg-info bg-opacity-10 d-flex align-items-center justify-content-center"
-                  style={{
-                    width: '52px',
-                    height: '52px',
-                    minWidth: '52px',
-                  }}
-                >
-                  <CIcon icon={cilMoney} className="text-info" size="xl" />
-                </div>
-              </div>
-            </CCardBody>
-          </CCard>
-        </CCol>
+              </CCardBody>
+            </CCard>
+          </CCol>
+        )}
       </CRow>
 
       {/* =====================================================
@@ -1179,77 +1193,79 @@ const Dashboard = () => {
           </CCard>
         </CCol>
 
-        {/* TOP STAFF */}
+        {/* TOP STAFF - ADMIN ONLY */}
 
-        <CCol lg={6} className="mb-4">
-          <CCard className="border-0 shadow-sm h-100">
-            <CCardHeader className="bg-white border-0 px-4 pt-4">
-              <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h5 className="fw-bold mb-1">Staff Performance</h5>
+        {isAdmin && (
+          <CCol lg={6} className="mb-4">
+            <CCard className="border-0 shadow-sm h-100">
+              <CCardHeader className="bg-white border-0 px-4 pt-4">
+                <div className="d-flex justify-content-between align-items-center">
+                  <div>
+                    <h5 className="fw-bold mb-1">Staff Performance</h5>
 
-                  <small className="text-body-secondary">Commission generated by staff</small>
+                    <small className="text-body-secondary">Commission generated by staff</small>
+                  </div>
+
+                  <CIcon icon={cilPeople} className="text-warning" size="lg" />
                 </div>
+              </CCardHeader>
 
-                <CIcon icon={cilPeople} className="text-warning" size="lg" />
-              </div>
-            </CCardHeader>
+              <CCardBody className="p-0">
+                {dashboard.topStaff?.length ? (
+                  <div className="table-responsive">
+                    <CTable hover responsive align="middle" className="mb-0">
+                      <CTableHead>
+                        <CTableRow>
+                          <CTableHeaderCell className="px-4">#</CTableHeaderCell>
 
-            <CCardBody className="p-0">
-              {dashboard.topStaff?.length ? (
-                <div className="table-responsive">
-                  <CTable hover responsive align="middle" className="mb-0">
-                    <CTableHead>
-                      <CTableRow>
-                        <CTableHeaderCell className="px-4">#</CTableHeaderCell>
+                          <CTableHeaderCell>Staff</CTableHeaderCell>
 
-                        <CTableHeaderCell>Staff</CTableHeaderCell>
+                          <CTableHeaderCell className="text-end px-4">Commission</CTableHeaderCell>
+                        </CTableRow>
+                      </CTableHead>
 
-                        <CTableHeaderCell className="text-end px-4">Commission</CTableHeaderCell>
-                      </CTableRow>
-                    </CTableHead>
+                      <CTableBody>
+                        {dashboard.topStaff.slice(0, 5).map((staff, index) => {
+                          const name = staff?.Staff?.User?.fullname || 'Unknown'
 
-                    <CTableBody>
-                      {dashboard.topStaff.slice(0, 5).map((staff, index) => {
-                        const name = staff?.Staff?.User?.fullname || 'Unknown'
+                          return (
+                            <CTableRow key={staff.StaffId || staff.id || index}>
+                              <CTableDataCell className="px-4">
+                                <CAvatar
+                                  size="sm"
+                                  color={index === 0 ? 'warning' : 'light'}
+                                  textColor="dark"
+                                >
+                                  {name.charAt(0).toUpperCase()}
+                                </CAvatar>
+                              </CTableDataCell>
 
-                        return (
-                          <CTableRow key={staff.StaffId || staff.id || index}>
-                            <CTableDataCell className="px-4">
-                              <CAvatar
-                                size="sm"
-                                color={index === 0 ? 'warning' : 'light'}
-                                textColor="dark"
-                              >
-                                {name.charAt(0).toUpperCase()}
-                              </CAvatar>
-                            </CTableDataCell>
+                              <CTableDataCell>
+                                <div className="fw-semibold">{name}</div>
+                              </CTableDataCell>
 
-                            <CTableDataCell>
-                              <div className="fw-semibold">{name}</div>
-                            </CTableDataCell>
+                              <CTableDataCell className="text-end px-4">
+                                <strong className="text-success">
+                                  {money(staff?.totalCommission || 0)}
+                                </strong>
+                              </CTableDataCell>
+                            </CTableRow>
+                          )
+                        })}
+                      </CTableBody>
+                    </CTable>
+                  </div>
+                ) : (
+                  <div className="text-center py-5 text-body-secondary">
+                    <CIcon icon={cilPeople} size="xl" className="mb-2" />
 
-                            <CTableDataCell className="text-end px-4">
-                              <strong className="text-success">
-                                {money(staff?.totalCommission || 0)}
-                              </strong>
-                            </CTableDataCell>
-                          </CTableRow>
-                        )
-                      })}
-                    </CTableBody>
-                  </CTable>
-                </div>
-              ) : (
-                <div className="text-center py-5 text-body-secondary">
-                  <CIcon icon={cilPeople} size="xl" className="mb-2" />
-
-                  <div>No staff commission data available.</div>
-                </div>
-              )}
-            </CCardBody>
-          </CCard>
-        </CCol>
+                    <div>No staff commission data available.</div>
+                  </div>
+                )}
+              </CCardBody>
+            </CCard>
+          </CCol>
+        )}
       </CRow>
 
       {/* =====================================================
