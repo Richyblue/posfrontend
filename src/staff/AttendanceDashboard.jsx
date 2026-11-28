@@ -194,10 +194,10 @@ const AttendanceDashboard = () => {
 
       setKpis(kpiData || {})
 
-      setAttendance(
+      setAttendance(P
         Array.isArray(attendanceData) ? attendanceData : attendanceData?.attendance || [],
       )
-
+B
       setActivities(Array.isArray(activityData) ? activityData : activityData?.activities || [])
 
       try {

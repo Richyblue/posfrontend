@@ -27,6 +27,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import axios from 'axios'
 import Swal from 'sweetalert2'
+import './StaffPenalties.css'
 
 const StaffPenalties = () => {
   const API_URL = import.meta.env.VITE_BACKEND_URL || ''
@@ -86,7 +87,7 @@ const StaffPenalties = () => {
   }
 
   const getStaffName = (penalty) => {
-    const user = penalty?.staff?.user
+    const user = penalty?.staff?.User || penalty?.staff?.user
 
     const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim()
 
@@ -276,9 +277,9 @@ const StaffPenalties = () => {
         const reason = String(penalty.reason || '').toLowerCase()
         const type = getPenaltyTypeLabel(penalty.penaltyType).toLowerCase()
 
-        const email = String(penalty.staff?.user?.email || '').toLowerCase()
+        const email = String((penalty.staff?.User || penalty.staff?.user)?.email || '').toLowerCase()
 
-        const phone = String(penalty.staff?.user?.phone || '').toLowerCase()
+        const phone = String((penalty.staff?.User || penalty.staff?.user)?.phone || '').toLowerCase()
 
         return (
           staffName.includes(searchTerm) ||
@@ -374,8 +375,8 @@ const StaffPenalties = () => {
       0,
     )
 
-    const deductedAmount = deductedRecords.reduce(
-      (sum, penalty) => sum + getPenaltyAmount(penalty),
+    const deductedAmount = filteredPenalties.reduce(
+      (sum, penalty) => sum + Number(penalty.deductedAmount || (penalty.status === 'deducted' ? penalty.penaltyAmount : 0) || 0),
       0,
     )
 
@@ -537,7 +538,7 @@ const StaffPenalties = () => {
     const rows = filteredPenalties.map((penalty) => [
       penalty.StaffId || '',
       getStaffName(penalty),
-      penalty.staff?.user?.email || '',
+      (penalty.staff?.User || penalty.staff?.user)?.email || '',
       getPenaltyTypeLabel(penalty.penaltyType),
       penalty.reason || '',
       getPenaltyAmount(penalty),
@@ -576,7 +577,7 @@ const StaffPenalties = () => {
 
   if (loading) {
     return (
-      <div className="d-flex justify-content-center py-5">
+      <div className="staff-penalties-luxury d-flex justify-content-center py-5">
         <CSpinner color="primary" />
       </div>
     )
@@ -587,7 +588,7 @@ const StaffPenalties = () => {
   // --------------------------------------------------
 
   return (
-    <>
+    <div className="staff-penalties-luxury">
       <CCard className="shadow-sm mb-4">
         <CCardHeader className="d-flex justify-content-between align-items-center flex-wrap gap-3">
           <div>
@@ -889,7 +890,7 @@ const StaffPenalties = () => {
                 <CTableHeaderCell>Staff</CTableHeaderCell>
                 <CTableHeaderCell>Penalty Type</CTableHeaderCell>
                 <CTableHeaderCell>Reason</CTableHeaderCell>
-                <CTableHeaderCell>Amount</CTableHeaderCell>
+                <CTableHeaderCell>Penalty / Balance</CTableHeaderCell>
                 <CTableHeaderCell>Deduction Source</CTableHeaderCell>
                 <CTableHeaderCell>Date</CTableHeaderCell>
                 <CTableHeaderCell>Status</CTableHeaderCell>
@@ -934,6 +935,8 @@ const StaffPenalties = () => {
 
                     <CTableDataCell>
                       <strong>{formatCurrency(getPenaltyAmount(penalty))}</strong>
+                      <div className="small text-medium-emphasis">Deducted: {formatCurrency(penalty.deductedAmount || 0)}</div>
+                      <div className="small text-medium-emphasis">Balance: {formatCurrency(Math.max(getPenaltyAmount(penalty) - Number(penalty.deductedAmount || 0), 0))}</div>
                     </CTableDataCell>
 
                     <CTableDataCell>
@@ -1168,7 +1171,7 @@ const StaffPenalties = () => {
           )}
         </CModalFooter>
       </CModal>
-    </>
+    </div>
   )
 }
 

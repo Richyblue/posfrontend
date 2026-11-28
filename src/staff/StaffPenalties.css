@@ -1,0 +1,58 @@
+/* IMVON Staff Penalties — Luxury / Classic treatment */
+.staff-penalties-luxury {
+    --sp-ink: #20242b;
+    --sp-muted: #777d86;
+    --sp-gold: #b08b4f;
+    --sp-gold-soft: #f7f1e7;
+    --sp-line: #e9e3d8;
+    color: var(--sp-ink);
+  }
+  .staff-penalties-luxury > .card,
+  .staff-penalties-luxury .card {
+    border: 1px solid var(--sp-line) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 10px 30px rgba(38, 32, 22, .055) !important;
+    overflow: hidden;
+  }
+  .staff-penalties-luxury > .card > .card-header,
+  .staff-penalties-luxury .card-header {
+    background: linear-gradient(135deg, #fff 0%, #faf7f1 100%) !important;
+    border-bottom: 1px solid var(--sp-line) !important;
+    padding: 1.15rem 1.35rem;
+  }
+  .staff-penalties-luxury h5,
+  .staff-penalties-luxury .card-header h5 {
+    color: #25231f;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight: 700;
+    letter-spacing: .01em;
+  }
+  .staff-penalties-luxury .card-body { padding: 1.25rem; }
+  .staff-penalties-luxury .border-start-primary,
+  .staff-penalties-luxury .border-start-warning,
+  .staff-penalties-luxury .border-start-success,
+  .staff-penalties-luxury .border-start-info {
+    border-left-color: var(--sp-gold) !important;
+    border-left-width: 3px !important;
+  }
+  .staff-penalties-luxury .fs-4 { color: #27241f; font-family: Georgia, 'Times New Roman', serif; font-weight: 700 !important; }
+  .staff-penalties-luxury .btn { border-radius: 9px; font-weight: 600; letter-spacing: .01em; }
+  .staff-penalties-luxury .btn-success,
+  .staff-penalties-luxury .btn-primary { background: #292a2d; border-color: #292a2d; }
+  .staff-penalties-luxury .btn-success:hover,
+  .staff-penalties-luxury .btn-primary:hover { background: #a27d43; border-color: #a27d43; }
+  .staff-penalties-luxury .btn-outline-success,
+  .staff-penalties-luxury .btn-outline-secondary { border-color: #c9b58f; color: #79603a; }
+  .staff-penalties-luxury .form-control,
+  .staff-penalties-luxury .form-select { border-color: #e5dfd4; border-radius: 9px; min-height: 40px; }
+  .staff-penalties-luxury .form-control:focus,
+  .staff-penalties-luxury .form-select:focus { border-color: var(--sp-gold); box-shadow: 0 0 0 .18rem rgba(176,139,79,.13); }
+  .staff-penalties-luxury table { margin-bottom: 0; }
+  .staff-penalties-luxury thead th { background: #f8f5ef !important; color: #5d513f; border-bottom: 1px solid var(--sp-line); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+  .staff-penalties-luxury tbody td { border-color: #f0ece5; padding-top: .85rem; padding-bottom: .85rem; vertical-align: middle; }
+  .staff-penalties-luxury tbody tr:hover { background: #fcfaf6; }
+  .staff-penalties-luxury .badge { border-radius: 999px; padding: .45em .7em; letter-spacing: .035em; }
+  .staff-penalties-luxury .modal-content { border: 1px solid var(--sp-line); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.16); }
+  .staff-penalties-luxury .modal-header { background: #faf7f1; border-bottom-color: var(--sp-line); }
+  @media (max-width: 768px) { .staff-penalties-luxury .card-body { padding: .9rem; } }
+  
