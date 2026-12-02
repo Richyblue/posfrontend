@@ -528,6 +528,8 @@ const Report = () => {
 
     let staffShare = 0
 
+    let paidStaffShare = 0
+
     let ownerServiceProfit = 0
 
     let homeServiceSales = 0
@@ -560,6 +562,9 @@ const Report = () => {
       // =====================================================
 
       staffShare += getStaffShare(sale)
+
+      // Paid commission is tracked separately from pending staff share.
+      paidStaffShare += getPaidCommission(sale)
 
       // =====================================================
       // OWNER SERVICE PROFIT
@@ -665,6 +670,7 @@ const Report = () => {
       totalProductSales,
       productProfit,
       staffShare,
+      paidStaffShare,
       ownerServiceProfit,
       ownerProfit,
 
@@ -1030,24 +1036,20 @@ const Report = () => {
       </CRow>
 
       {/* =====================================================
-          KPI SECTION 2
+          KPI SECTION 2 - COMMISSION & PROFITABILITY
       ===================================================== */}
 
-      <CRow className="g-3 mb-4">
-        {/* STAFF SHARE */}
-
-        <CCol xs={12} sm={6} xl={3}>
+      <CRow className="g-3 mb-3">
+        {/* PENDING STAFF SHARE */}
+        <CCol xs={12} sm={6} xl={4}>
           <CCard className="border-0 shadow-sm h-100">
             <CCardBody>
               <div className="d-flex justify-content-between align-items-start">
                 <div>
-                  <div className="text-medium-emphasis small mb-2">Staff Share</div>
-
+                  <div className="text-medium-emphasis small mb-2">Pending Staff Share</div>
                   <h3 className="fw-bold text-warning mb-1">{money(kpis.staffShare)}</h3>
-
-                  <small className="text-medium-emphasis">Pending service commission</small>
+                  <small className="text-medium-emphasis">Outstanding service commission</small>
                 </div>
-
                 <div className="rounded-circle bg-warning bg-opacity-10 p-3">
                   <CIcon icon={cilPeople} className="text-warning" size="xl" />
                 </div>
@@ -1056,22 +1058,34 @@ const Report = () => {
           </CCard>
         </CCol>
 
-        {/* OWNER SERVICE PROFIT */}
+        {/* PAID STAFF SHARE */}
+        <CCol xs={12} sm={6} xl={4}>
+          <CCard className="border-0 shadow-sm h-100">
+            <CCardBody>
+              <div className="d-flex justify-content-between align-items-start">
+                <div>
+                  <div className="text-medium-emphasis small mb-2">Paid Staff Share</div>
+                  <h3 className="fw-bold text-info mb-1">{money(kpis.paidStaffShare)}</h3>
+                  <small className="text-medium-emphasis">Commission already paid to staff</small>
+                </div>
+                <div className="rounded-circle bg-info bg-opacity-10 p-3">
+                  <CIcon icon={cilCheckCircle} className="text-info" size="xl" />
+                </div>
+              </div>
+            </CCardBody>
+          </CCard>
+        </CCol>
 
-        <CCol xs={12} sm={6} xl={3}>
+        {/* OWNER SERVICE PROFIT */}
+        <CCol xs={12} sm={6} xl={4}>
           <CCard className="border-0 shadow-sm h-100">
             <CCardBody>
               <div className="d-flex justify-content-between align-items-start">
                 <div>
                   <div className="text-medium-emphasis small mb-2">Owner Service Profit</div>
-
                   <h3 className="fw-bold text-success mb-1">{money(kpis.ownerServiceProfit)}</h3>
-
-                  <small className="text-medium-emphasis">
-                    Service revenue − pending staff share
-                  </small>
+                  <small className="text-medium-emphasis">Service revenue less total earned staff commission</small>
                 </div>
-
                 <div className="rounded-circle bg-success bg-opacity-10 p-3">
                   <CIcon icon={cilCheckCircle} className="text-success" size="xl" />
                 </div>
@@ -1079,21 +1093,19 @@ const Report = () => {
             </CCardBody>
           </CCard>
         </CCol>
+      </CRow>
 
+      <CRow className="g-3 mb-4">
         {/* OWNER PROFIT */}
-
-        <CCol xs={12} sm={6} xl={3}>
+        <CCol xs={12} sm={6} xl={4}>
           <CCard className="border-0 shadow-sm h-100">
             <CCardBody>
               <div className="d-flex justify-content-between align-items-start">
                 <div>
                   <div className="text-medium-emphasis small mb-2">Owner Profit</div>
-
                   <h3 className="fw-bold text-success mb-1">{money(kpis.ownerProfit)}</h3>
-
                   <small className="text-medium-emphasis">Product + service profit</small>
                 </div>
-
                 <div className="rounded-circle bg-success bg-opacity-10 p-3">
                   <CIcon icon={cilChart} className="text-success" size="xl" />
                 </div>
@@ -1103,19 +1115,15 @@ const Report = () => {
         </CCol>
 
         {/* NET PROFIT */}
-
-        <CCol xs={12} sm={6} xl={3}>
+        <CCol xs={12} sm={6} xl={4}>
           <CCard className="border-0 shadow-sm h-100">
             <CCardBody>
               <div className="d-flex justify-content-between align-items-start">
                 <div>
                   <div className="text-medium-emphasis small mb-2">Net Profit</div>
-
                   <h3 className="fw-bold text-success mb-1">{money(kpis.netProfit)}</h3>
-
                   <small className="text-medium-emphasis">Owner profit − expenses</small>
                 </div>
-
                 <div className="rounded-circle bg-success bg-opacity-10 p-3">
                   <CIcon icon={cilChart} className="text-success" size="xl" />
                 </div>
@@ -1123,44 +1131,19 @@ const Report = () => {
             </CCardBody>
           </CCard>
         </CCol>
-        {/* EXPENSES */}
 
-        <CCol xs={12} sm={6} xl={3}>
+        {/* EXPENSES */}
+        <CCol xs={12} sm={6} xl={4}>
           <CCard className="border-0 shadow-sm h-100">
             <CCardBody>
               <div className="d-flex justify-content-between align-items-start">
                 <div>
                   <div className="text-medium-emphasis small mb-2">Expenses</div>
-
                   <h3 className="fw-bold text-danger mb-1">{money(kpis.totalExpenses)}</h3>
-
                   <small className="text-medium-emphasis">Business expenses</small>
                 </div>
-
                 <div className="rounded-circle bg-danger bg-opacity-10 p-3">
                   <CIcon icon={cilMoney} className="text-danger" size="xl" />
-                </div>
-              </div>
-            </CCardBody>
-          </CCard>
-        </CCol>
-
-        {/* HOME SERVICE */}
-
-        <CCol xs={12} sm={6} xl={3}>
-          <CCard className="border-0 shadow-sm h-100">
-            <CCardBody>
-              <div className="d-flex justify-content-between align-items-start">
-                <div>
-                  <div className="text-medium-emphasis small mb-2">Home Service</div>
-
-                  <h3 className="fw-bold text-dark mb-1">{money(kpis.homeServiceSales)}</h3>
-
-                  <small className="text-medium-emphasis">50% staff share where applicable</small>
-                </div>
-
-                <div className="rounded-circle bg-dark bg-opacity-10 p-3">
-                  <CIcon icon={cilHome} className="text-dark" size="xl" />
                 </div>
               </div>
             </CCardBody>
