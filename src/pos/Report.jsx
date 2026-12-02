@@ -453,9 +453,13 @@ const Report = () => {
   const getOwnerServiceProfit = (sale) => {
     const serviceRevenue = getRemainingServiceTotal(sale)
 
-    const pendingCommission = getStaffShare(sale)
+    // Owner profit must deduct the full earned staff commission,
+    // whether it is pending or already paid. Payment status only
+    // changes the outstanding Staff Share KPI, not the ownership
+    // split of the service revenue.
+    const earnedCommission = getCurrentCommission(sale)
 
-    return Math.max(serviceRevenue - pendingCommission, 0)
+    return Math.max(serviceRevenue - earnedCommission, 0)
   }
 
   // =========================================================
