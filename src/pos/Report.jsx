@@ -353,10 +353,23 @@ const Report = () => {
   }
 
   const getPaidCommission = (sale) => {
-    return getCommissions(sale).reduce(
-      (total, commission) => total + Number(commission?.paidAmount || 0),
-      0,
-    )
+    return getCommissions(sale).reduce((total, commission) => {
+      const status = String(commission?.status || '').toLowerCase()
+      const recordedPaidAmount = Number(commission?.paidAmount || 0)
+
+      // Some fully-paid commission records store the paid value in
+      // currentCommissionAmount / commissionAmount rather than paidAmount.
+      const paidAmount =
+        recordedPaidAmount > 0
+          ? recordedPaidAmount
+          : status === 'paid'
+            ? Number(
+                commission?.currentCommissionAmount ?? commission?.commissionAmount ?? 0,
+              )
+            : 0
+
+      return total + paidAmount
+    }, 0)
   }
 
   const getReturnedCommission = (sale) => {
