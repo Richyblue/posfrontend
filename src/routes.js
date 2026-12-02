@@ -44,7 +44,7 @@ const Logout = React.lazy(() => import('./auth/logout'))
 const editProduct = React.lazy(() => import('./product/editProduct'))
 const salesReport = React.lazy(() => import('./pos/salesReport'))
 const returnSales = React.lazy(() => import('./pos/Returns'))
-
+const serviceReports = React.lazy(() => import('./pos/ServiceProverderReport'))
 //Forms
 const attendanceDashboard = React.lazy(() => import('./staff/AttendanceDashboard'))
 const businessHours = React.lazy(() => import('./staff/BusinessHours'))
@@ -102,6 +102,13 @@ export const routes = [
     path: '/commission',
     name: 'Commission',
     element: Commission,
+    roles: ['admin', 'manager'],
+  },
+
+  {
+    path: '/service-provider-report',
+    name: 'Service Report',
+    element: serviceReports,
     roles: ['admin', 'manager'],
   },
   {

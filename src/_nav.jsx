@@ -227,6 +227,12 @@ const _nav = [
     to: '/report',
     icon: <CIcon icon={cilChartPie} customClassName="nav-icon" />,
   },
+  {
+    component: CNavItem,
+    name: 'Service Report',
+    to: '/service-provider-report',
+    icon: <CIcon icon={cilChartPie} customClassName="nav-icon" />,
+  },
 
   {
     component: CNavItem,
