@@ -1049,6 +1049,67 @@ const Report = () => {
       </CRow>
 
       {/* =====================================================
+          KPI SECTION 1B - RETURNS, HOME SERVICE & TRANSACTIONS
+          Display-only additions. Existing KPI calculations are unchanged.
+      ===================================================== */}
+
+      <CRow className="g-3 mb-3">
+        {/* RETURNS */}
+        <CCol xs={12} sm={6} xl={4}>
+          <CCard className="border-0 shadow-sm h-100">
+            <CCardBody>
+              <div className="d-flex justify-content-between align-items-start">
+                <div>
+                  <div className="text-medium-emphasis small mb-2">Returns</div>
+                  <h3 className="fw-bold text-danger mb-1">{money(kpis.totalReturns)}</h3>
+                  <small className="text-medium-emphasis">Total approved refunds / returns</small>
+                </div>
+                <div className="rounded-circle bg-danger bg-opacity-10 p-3">
+                  <CIcon icon={cilFilter} className="text-danger" size="xl" />
+                </div>
+              </div>
+            </CCardBody>
+          </CCard>
+        </CCol>
+
+        {/* HOME SERVICE */}
+        <CCol xs={12} sm={6} xl={4}>
+          <CCard className="border-0 shadow-sm h-100">
+            <CCardBody>
+              <div className="d-flex justify-content-between align-items-start">
+                <div>
+                  <div className="text-medium-emphasis small mb-2">Home Service</div>
+                  <h3 className="fw-bold text-info mb-1">{money(kpis.homeServiceSales)}</h3>
+                  <small className="text-medium-emphasis">Home service revenue</small>
+                </div>
+                <div className="rounded-circle bg-info bg-opacity-10 p-3">
+                  <CIcon icon={cilHome} className="text-info" size="xl" />
+                </div>
+              </div>
+            </CCardBody>
+          </CCard>
+        </CCol>
+
+        {/* TOTAL TRANSACTIONS */}
+        <CCol xs={12} sm={6} xl={4}>
+          <CCard className="border-0 shadow-sm h-100">
+            <CCardBody>
+              <div className="d-flex justify-content-between align-items-start">
+                <div>
+                  <div className="text-medium-emphasis small mb-2">Total Transactions</div>
+                  <h3 className="fw-bold text-primary mb-1">{Number(kpis.totalTransactions || 0).toLocaleString()}</h3>
+                  <small className="text-medium-emphasis">Transactions in the filtered report</small>
+                </div>
+                <div className="rounded-circle bg-primary bg-opacity-10 p-3">
+                  <CIcon icon={cilPeople} className="text-primary" size="xl" />
+                </div>
+              </div>
+            </CCardBody>
+          </CCard>
+        </CCol>
+      </CRow>
+
+      {/* =====================================================
           KPI SECTION 2 - COMMISSION & PROFITABILITY
       ===================================================== */}
 
