@@ -651,17 +651,35 @@ const FaceVerificationScreen = ({
 
         .face-id-video {
           position: absolute;
-          inset: 0;
+          /* Physical offsets are more compatible with older Chrome than inset: 0. */
+          top: 0;
+          right: 0;
+          bottom: 0;
+          left: 0;
+          display: block;
           width: 100%;
           height: 100%;
+          min-width: 0;
+          min-height: 0;
+          max-width: none;
+          max-height: none;
           object-fit: cover;
+          object-position: center center;
+          -webkit-transform: scaleX(-1);
           transform: scaleX(-1);
           opacity: .9;
+          background: #090909;
+          margin: 0;
+          padding: 0;
+          border: 0;
         }
 
         .face-id-camera-shade {
           position: absolute;
-          inset: 0;
+          top: 0;
+          right: 0;
+          bottom: 0;
+          left: 0;
           pointer-events: none;
           background: linear-gradient(
             180deg,
@@ -769,7 +787,10 @@ const FaceVerificationScreen = ({
 
         .face-id-camera-loading {
           position: absolute;
-          inset: 0;
+          top: 0;
+          right: 0;
+          bottom: 0;
+          left: 0;
           display: flex;
           flex-direction: column;
           justify-content: center;
