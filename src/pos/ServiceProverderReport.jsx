@@ -56,8 +56,28 @@ const ServiceProviderReport = () => {
 
   const number = (value) => Number(value || 0)
 
-  const getStaffName = (staff) =>
-    staff?.User?.fullname || staff?.user?.fullname || staff?.fullname || staff?.name || '-'
+  // Resolve staff names from the common Sequelize association shapes.
+  // Some APIs return fullname/name, while others return firstName + lastName.
+  const getStaffName = (staff) => {
+    if (!staff) return '-'
+
+    const user = staff.User || staff.user || staff.Staff?.User || staff.staff?.User || {}
+    const firstName =
+      staff.firstName || staff.firstname || user.firstName || user.firstname || ''
+    const lastName =
+      staff.lastName || staff.lastname || user.lastName || user.lastname || ''
+
+    const fullName =
+      staff.fullname ||
+      staff.fullName ||
+      staff.name ||
+      user.fullname ||
+      user.fullName ||
+      user.name ||
+      [firstName, lastName].filter(Boolean).join(' ')
+
+    return String(fullName || '').trim() || '-'
+  }
 
   const getCustomerName = (sale) =>
     sale?.Customer?.fullname || sale?.Customer?.name || sale?.customerName || 'Walk-in Customer'
@@ -81,7 +101,10 @@ const ServiceProviderReport = () => {
     return Number.isNaN(date.getTime()) ? '-' : date.toLocaleDateString('en-NG')
   }
 
-  const getCommissions = (sale) => sale?.Commissions || sale?.commissions || []
+  const getCommissions = (sale) => {
+    const value = sale?.Commissions || sale?.commissions || sale?.Commission || sale?.commission || []
+    return Array.isArray(value) ? value : value ? [value] : []
+  }
 
   const getReturns = (sale) =>
     sale?.SalesReturns || sale?.salesReturns || sale?.SalesReturn || sale?.salesReturn || []
@@ -89,38 +112,24 @@ const ServiceProviderReport = () => {
   const getReturnItems = (sale) =>
     getReturns(sale).flatMap((record) => record?.ReturnItems || record?.returnItems || [])
 
-  const getReturnedAmountForItem = (sale, item) => {
-    const returnedItems = getReturnItems(sale)
-
-    return returnedItems
-      .filter((returned) => {
-        if (returned.SaleItemId && item.id) {
-          return Number(returned.SaleItemId) === Number(item.id)
-        }
-
-        return (
-          returned.itemType === 'service' && Number(returned.ServiceId) === Number(item.ServiceId)
-        )
-      })
-      .reduce((sum, returned) => {
-        return sum + number(returned.subtotal)
-      }, 0)
-  }
-
+  // Match the main Report.jsx return calculation: returns are tracked by
+  // ServiceId and the returned value is calculated from returned quantity
+  // multiplied by the original service-line unit price.
   const getReturnedQuantityForItem = (sale, item) => {
     return getReturnItems(sale)
-      .filter((returned) => {
-        if (returned.SaleItemId && item.id) {
-          return Number(returned.SaleItemId) === Number(item.id)
-        }
+      .filter(
+        (returned) =>
+          returned.itemType === 'service' &&
+          Number(returned.ServiceId) === Number(item.ServiceId),
+      )
+      .reduce((sum, returned) => sum + number(returned.quantity), 0)
+  }
 
-        return (
-          returned.itemType === 'service' && Number(returned.ServiceId) === Number(item.ServiceId)
-        )
-      })
-      .reduce((sum, returned) => {
-        return sum + number(returned.quantity)
-      }, 0)
+  const getReturnedAmountForItem = (sale, item) => {
+    const quantity = number(item.quantity)
+    const subtotal = number(item.subtotal)
+    const unitPrice = quantity > 0 ? subtotal / quantity : 0
+    return Math.min(getReturnedQuantityForItem(sale, item), quantity) * unitPrice
   }
 
   /*
@@ -169,14 +178,32 @@ const ServiceProviderReport = () => {
    * Product lines are never included.
    */
   const getItemProviderId = (sale, item, commissions) => {
-    const directId = item.ServiceProviderId || item.staffId || item.ServiceProvider?.id
+    const directStaff =
+      item.ServiceProvider ||
+      item.serviceProvider ||
+      item.Staff ||
+      item.staff
+
+    const directId =
+      item.ServiceProviderId ||
+      item.serviceProviderId ||
+      item.staffId ||
+      item.StaffId ||
+      directStaff?.id ||
+      directStaff?.staffId
 
     if (directId) return String(directId)
 
     const commissionStaffIds = [
       ...new Set(
         commissions
-          .map((commission) => commission.StaffId || commission.staffId)
+          .map(
+            (commission) =>
+              commission.StaffId ||
+              commission.staffId ||
+              commission.Staff?.id ||
+              commission.staff?.id,
+          )
           .filter(Boolean)
           .map(String),
       ),
@@ -198,43 +225,85 @@ const ServiceProviderReport = () => {
   }
 
   const getProviderDetails = (sale, item, providerId, commissions) => {
-    const directStaff = item.ServiceProvider || item.serviceProvider
+    const directStaff =
+      item.ServiceProvider ||
+      item.serviceProvider ||
+      item.Staff ||
+      item.staff
 
-    if (directStaff && String(directStaff.id) === String(providerId)) {
+    if (
+      directStaff &&
+      String(directStaff.id || directStaff.staffId) === String(providerId)
+    ) {
       return {
         id: String(providerId),
         name: getStaffName(directStaff),
-        position: directStaff.position || '-',
+        position: directStaff.position || directStaff.jobTitle || '-',
       }
     }
 
-    const matchingCommission = commissions.find(
-      (commission) => String(commission.StaffId || commission.staffId) === String(providerId),
-    )
+    const matchingCommission = commissions.find((commission) => {
+      const commissionStaffId =
+        commission.StaffId ||
+        commission.staffId ||
+        commission.Staff?.id ||
+        commission.staff?.id
+
+      return String(commissionStaffId) === String(providerId)
+    })
 
     if (matchingCommission) {
-      return {
-        id: String(providerId),
-        name:
-          matchingCommission.staffName ||
-          getStaffName(matchingCommission.Staff || matchingCommission.staff),
-        position: matchingCommission.staffPosition || '-',
+      const commissionStaff =
+        matchingCommission.Staff ||
+        matchingCommission.staff ||
+        matchingCommission.ServiceProvider ||
+        matchingCommission.serviceProvider
+
+      const commissionName =
+        matchingCommission.staffName ||
+        matchingCommission.staffFullName ||
+        matchingCommission.providerName ||
+        getStaffName(commissionStaff)
+
+      if (commissionName && commissionName !== '-') {
+        return {
+          id: String(providerId),
+          name: commissionName,
+          position:
+            matchingCommission.staffPosition ||
+            commissionStaff?.position ||
+            commissionStaff?.jobTitle ||
+            '-',
+        }
       }
     }
 
-    const saleStaff = sale.ServiceProvider
+    const saleStaff =
+      sale.ServiceProvider ||
+      sale.serviceProvider ||
+      sale.Staff ||
+      sale.staff
 
-    if (saleStaff && String(saleStaff.id) === String(providerId)) {
+    if (
+      saleStaff &&
+      String(saleStaff.id || saleStaff.staffId) === String(providerId)
+    ) {
       return {
         id: String(providerId),
         name: getStaffName(saleStaff),
-        position: saleStaff.position || '-',
+        position: saleStaff.position || saleStaff.jobTitle || '-',
       }
     }
 
+    const itemName =
+      item.staffName ||
+      item.staffFullName ||
+      item.providerName ||
+      item.serviceProviderName
+
     return {
       id: String(providerId),
-      name: item.staffName || 'Service Provider',
+      name: itemName || 'Name unavailable',
       position: '-',
     }
   }
@@ -251,7 +320,13 @@ const ServiceProviderReport = () => {
     sales.forEach((sale) => {
       const allItems = sale.SaleItems || sale.saleItems || []
 
-      const serviceItems = allItems.filter((item) => item.itemType === 'service')
+      const serviceItems = allItems.filter(
+        (item) =>
+          item.itemType === 'service' ||
+          item.saleType === 'service' ||
+          item.Service ||
+          item.service,
+      )
 
       const invoice = sale.invoiceNumber || sale.receiptNumber || `#${sale.id}`
 
@@ -264,31 +339,45 @@ const ServiceProviderReport = () => {
 
         const provider = getProviderDetails(sale, item, providerId, commissions)
 
-        const returnedAmount = getReturnedAmountForItem(sale, item)
-
-        const returnedQuantity = getReturnedQuantityForItem(sale, item)
-
-        const originalAmount = number(item.subtotal)
-
-        const netServiceAmount = Math.max(originalAmount - returnedAmount, 0)
-
-        const earnedCommission = commissions
-          .filter(
-            (commission) => String(commission.StaffId || commission.staffId) === String(providerId),
-          )
-          .reduce((sum, commission) => sum + number(commission.commissionAmount), 0)
-
-        const paidCommission = commissions
-          .filter(
-            (commission) => String(commission.StaffId || commission.staffId) === String(providerId),
-          )
-          .reduce((sum, commission) => sum + number(commission.paidAmount), 0)
-
-        const outstandingCommission = Math.max(earnedCommission - paidCommission, 0)
-
-        const ownerShare = Math.max(netServiceAmount - earnedCommission, 0)
-
         const quantity = number(item.quantity) || 1
+        const originalAmount = number(item.subtotal)
+        const returnedQuantity = Math.min(getReturnedQuantityForItem(sale, item), quantity)
+        const returnedAmount = getReturnedAmountForItem(sale, item)
+        const remainingQuantity = Math.max(quantity - returnedQuantity, 0)
+        const unitPrice = quantity > 0 ? originalAmount / quantity : 0
+        const netServiceAmount = remainingQuantity * unitPrice
+
+        const providerCommissions = commissions.filter((commission) => {
+          const staffId =
+            commission.StaffId || commission.staffId || commission.Staff?.id || commission.staff?.id
+          return String(staffId) === String(providerId)
+        })
+
+        // Same commission basis as Report.jsx: currentCommissionAmount takes
+        // precedence, with commissionAmount as the legacy fallback.
+        const earnedCommission = providerCommissions.reduce(
+          (sum, commission) =>
+            sum + number(commission.currentCommissionAmount ?? commission.commissionAmount),
+          0,
+        )
+
+        // Report.jsx records actual paid value separately. Pending commission
+        // is the outstanding Staff Share; do not infer payment from earned - paid.
+        const paidCommission = providerCommissions.reduce(
+          (sum, commission) => sum + number(commission.paidAmount),
+          0,
+        )
+
+        const outstandingCommission = providerCommissions
+          .filter((commission) => String(commission.status || '').toLowerCase() === 'pending')
+          .reduce(
+            (sum, commission) =>
+              sum + number(commission.currentCommissionAmount ?? commission.commissionAmount),
+            0,
+          )
+
+        // Main Report.jsx deducts the full earned commission, whether paid or pending.
+        const ownerShare = Math.max(netServiceAmount - earnedCommission, 0)
 
         rows.push({
           key: `${sale.id}-${item.id}-${providerId}`,
@@ -305,7 +394,7 @@ const ServiceProviderReport = () => {
 
           quantity,
           returnedQuantity,
-          remainingQuantity: Math.max(quantity - returnedQuantity, 0),
+          remainingQuantity,
 
           serviceType: item.serviceType || item.ServiceType || 'in_salon',
 
