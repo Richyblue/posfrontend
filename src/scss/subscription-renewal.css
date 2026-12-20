@@ -1,0 +1,66 @@
+/* Princess Salon POS subscription renewal UI — additive styles */
+.renewal-countdown-banner {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 12px 16px 0;
+  padding: 13px 18px;
+  border: 1px solid rgba(213, 170, 50, .35);
+  border-radius: 12px;
+  background: linear-gradient(110deg, #171a17, #25251e);
+  color: #fff;
+  box-shadow: 0 5px 18px rgba(0,0,0,.10);
+}
+.renewal-banner-copy { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; }
+.renewal-banner-eyebrow { color:#e8bd35; font-size:9px; font-weight:900; letter-spacing:1.4px; }
+.renewal-banner-copy strong { font-size:12px; font-weight:700; }
+.renewal-banner-time { color:#f0c94f; font-size:13px; font-weight:900; font-variant-numeric:tabular-nums; }
+.renewal-banner-action { display:flex; align-items:center; gap:12px; }
+.renewal-banner-price { color:#d4d4ca; font-size:11px; white-space:nowrap; }
+.renewal-banner-button { color:#191919 !important; font-weight:800 !important; border:0 !important; }
+.renewal-loading-screen,.renewal-page-loading { min-height:55vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; color:#858585; font-size:13px; }
+.plan-expired-screen { min-height:100vh; width:100%; display:flex; align-items:center; justify-content:center; padding:28px 16px; background:radial-gradient(circle at top right,rgba(232,189,53,.13),transparent 35%),#111510; color:#fff; }
+.plan-expired-card { width:min(100%,570px); padding:42px; border:1px solid rgba(232,189,53,.25); border-radius:22px; background:#1b211c; text-align:center; box-shadow:0 25px 80px rgba(0,0,0,.35); }
+.plan-expired-emblem { width:58px; height:58px; margin:0 auto 20px; display:grid; place-items:center; border-radius:50%; border:1px solid rgba(232,189,53,.45); background:rgba(232,189,53,.10); color:#e8bd35; font-size:28px; font-weight:900; }
+.plan-expired-kicker,.renewal-page-kicker { color:#e8bd35; font-size:10px; font-weight:900; letter-spacing:2px; }
+.plan-expired-card h1,.renewal-payment-card h1 { margin:12px 0; color:#fff; font-size:clamp(27px,5vw,38px); font-weight:900; letter-spacing:-1px; }
+.plan-expired-description,.renewal-page-description { max-width:440px; margin:0 auto 26px; color:#b7bdb7; font-size:13px; line-height:1.8; }
+.plan-expired-summary { margin:25px 0; padding:18px; border:1px solid rgba(255,255,255,.09); border-radius:13px; background:rgba(0,0,0,.16); text-align:left; }
+.plan-expired-summary>div { display:flex; justify-content:space-between; gap:14px; padding:10px 0; color:#b9c0b9; font-size:12px; }
+.plan-expired-summary strong { color:#fff; text-align:right; }
+.plan-expired-summary .plan-expired-total { margin-top:6px; padding-top:16px; border-top:1px solid rgba(255,255,255,.12); color:#fff; font-weight:800; }
+.plan-expired-summary .plan-expired-total strong { color:#e8bd35; font-size:20px; }
+.plan-expired-button { width:100%; min-height:49px; color:#171717 !important; font-weight:900 !important; }
+.plan-expired-contact { padding:13px; border-radius:9px; background:rgba(255,255,255,.07); color:#e6e6e6; font-size:12px; }
+.plan-expired-footnote { display:block; margin-top:18px; color:#858d85; font-size:10px; line-height:1.6; }
+.renewal-page { min-height:100vh; padding:26px 18px 50px; background:radial-gradient(circle at 90% 0%,rgba(232,189,53,.10),transparent 30%),#111510; }
+.renewal-page-top { max-width:760px; margin:0 auto 22px; display:flex; align-items:center; justify-content:space-between; color:#e8bd35; font-size:10px; font-weight:900; letter-spacing:1.6px; }
+.renewal-back-link { padding:7px 0; border:0; background:transparent; color:#c6c9c3; font-size:12px; cursor:pointer; }
+.renewal-payment-card { max-width:620px; margin:0 auto; border:1px solid rgba(232,189,53,.22) !important; border-radius:20px !important; background:#1b211c !important; color:#fff; box-shadow:0 25px 80px rgba(0,0,0,.28); }
+.renewal-payment-card .card-body { padding:clamp(24px,5vw,42px); text-align:center; }
+.renewal-payment-icon { width:50px; height:50px; margin:0 auto 18px; display:grid; place-items:center; border-radius:15px; background:rgba(232,189,53,.12); color:#e8bd35; font-size:25px; }
+.renewal-payment-card h1 { font-size:32px; }
+.renewal-plan-box { margin:26px 0 20px; padding:20px; border:1px solid rgba(255,255,255,.10); border-radius:13px; background:rgba(0,0,0,.16); text-align:left; }
+.renewal-plan-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:16px; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,.10); }
+.renewal-plan-heading>div { display:flex; flex-direction:column; gap:6px; }
+.renewal-plan-label { color:#e8bd35; font-size:9px; font-weight:900; letter-spacing:1.3px; }
+.renewal-plan-heading strong { color:#fff; font-size:15px; }
+.renewal-plan-duration { padding:6px 9px; border-radius:20px; background:rgba(232,189,53,.12); color:#e8bd35; font-size:9px; font-weight:900; white-space:nowrap; }
+.renewal-price-row,.renewal-total-row { display:flex; justify-content:space-between; gap:12px; padding:11px 0; color:#b8beb8; font-size:12px; }
+.renewal-price-row strong { color:#fff; }
+.renewal-total-row { margin-top:5px; padding-top:16px; border-top:1px solid rgba(255,255,255,.12); color:#fff; font-weight:800; }
+.renewal-total-row strong { color:#e8bd35; font-size:21px; }
+.renewal-plan-box small { display:block; margin-top:10px; color:#858d85; font-size:10px; line-height:1.5; }
+.renewal-pay-button { width:100%; min-height:50px; color:#171717 !important; font-weight:900 !important; }
+.renewal-secure-note { margin-top:17px; color:#858d85; font-size:10px; }
+@media(max-width:640px) {
+  .renewal-countdown-banner { align-items:flex-start; flex-direction:column; margin:9px 9px 0; padding:13px; }
+  .renewal-banner-copy { gap:7px 10px; }
+  .renewal-banner-copy strong { width:100%; }
+  .renewal-banner-action { width:100%; justify-content:space-between; }
+  .plan-expired-card { padding:28px 20px; }
+  .renewal-plan-box { padding:15px; }
+}

@@ -25,6 +25,7 @@ import './scss/style.scss'
 
 // We use those styles to show code examples, you should remove them in your application.
 import './scss/examples.scss'
+import './scss/subscription-renewal.css'
 import CustomerDisplay from '../electron/CustomerDisplay'
 import Kiosk from './Kiosk/Kiosk'
 
@@ -37,6 +38,8 @@ const Pos = React.lazy(() => import('./pos/posPage'))
 const Register = React.lazy(() => import('./views/pages/register/Register'))
 const Page404 = React.lazy(() => import('./views/pages/page404/Page404'))
 const Page500 = React.lazy(() => import('./views/pages/page500/Page500'))
+const RenewalPage = React.lazy(() => import('./components/renewal/RenewalPage'))
+const SubscriptionGate = React.lazy(() => import('./components/renewal/SubscriptionGate'))
 
 /**
  * Main Application Component
@@ -100,16 +103,35 @@ const App = () => {
             path="/pos"
             element={
               <ProtectedRoute>
-                <Pos />
+                <SubscriptionGate>
+                  <Pos />
+                </SubscriptionGate>
               </ProtectedRoute>
             }
           />
           <Route exact path="/kiosk" name="Kiosk" element={<Kiosk />} />
           <Route path="/customer-display" element={<CustomerDisplay />} />
+          <Route
+            path="/renewal"
+            name="Subscription Renewal"
+            element={
+              <ProtectedRoute>
+                <RenewalPage />
+              </ProtectedRoute>
+            }
+          />
           <Route exact path="/register" name="Register Page" element={<Register />} />
           <Route exact path="/404" name="Page 404" element={<Page404 />} />
           <Route exact path="/500" name="Page 500" element={<Page500 />} />
-          <Route path="*" name="Home" element={<DefaultLayout />} />
+          <Route
+            path="*"
+            name="Home"
+            element={
+              <SubscriptionGate>
+                <DefaultLayout />
+              </SubscriptionGate>
+            }
+          />
         </Routes>
       </Suspense>
     </HashRouter>
