@@ -43,6 +43,7 @@ const Logout = React.lazy(() => import('./auth/logout'))
 // Buttons
 const editProduct = React.lazy(() => import('./product/editProduct'))
 const salesReport = React.lazy(() => import('./pos/salesReport'))
+const ManualSalesApproval = React.lazy(() => import('./pos/ManualSalesApproval'))
 const returnSales = React.lazy(() => import('./pos/Returns'))
 const serviceReports = React.lazy(() => import('./pos/ServiceProverderReport'))
 //Forms
@@ -98,6 +99,7 @@ export const routes = [
   { path: '/forms/select', name: 'Select', element: Select },
   { path: '/setting', name: 'Settings', element: Settings, roles: ['admin', 'manager'] },
   { path: '/report', name: 'Report', element: Reports, roles: ['admin'] },
+  { path: '/manual-sales-approval', name: 'Manual Sales Approval', element: ManualSalesApproval, roles: ['admin', 'manager'] },
   {
     path: '/commission',
     name: 'Commission',

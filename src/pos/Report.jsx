@@ -706,8 +706,8 @@ const Report = () => {
     const grouped = {}
 
     filteredSales.forEach((sale) => {
-      const date = sale.createdAt
-        ? new Date(sale.createdAt).toLocaleDateString('en-NG', {
+      const date = sale.transactionDate
+        ? new Date(`${sale.transactionDate}T00:00:00`).toLocaleDateString('en-NG', {
             day: '2-digit',
             month: 'short',
           })
@@ -906,7 +906,7 @@ const Report = () => {
 
         Status: sale.approvalStatus || '-',
 
-        Date: sale.createdAt ? new Date(sale.createdAt).toLocaleDateString() : '-',
+        Date: sale.transactionDate ? new Date(`${sale.transactionDate}T00:00:00`).toLocaleDateString() : '-',
       }
     })
 
@@ -1973,7 +1973,7 @@ const Report = () => {
                       {/* DATE */}
 
                       <CTableDataCell>
-                        {sale.createdAt ? new Date(sale.createdAt).toLocaleDateString() : '-'}
+                        {sale.transactionDate ? new Date(`${sale.transactionDate}T00:00:00`).toLocaleDateString() : '-'}
                       </CTableDataCell>
 
                       {/* ACTION */}

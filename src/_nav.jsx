@@ -159,6 +159,12 @@ const _nav = [
     to: '/pos',
     icon: <CIcon icon={cilCart} customClassName="nav-icon" />,
   },
+  {
+    component: CNavItem,
+    name: 'Manual Sales Approval',
+    to: '/manual-sales-approval',
+    icon: <CIcon icon={cilDescription} customClassName="nav-icon" />,
+  },
 
   {
     component: CNavGroup,

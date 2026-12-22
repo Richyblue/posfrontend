@@ -965,7 +965,7 @@ const MySales = () => {
                               className="text-body-secondary me-2"
                             />
 
-                            <span className="small">{formatDateTime(sale.createdAt)}</span>
+                            <span className="small">{formatDate(sale.transactionDate)}</span>
                           </div>
                         </CTableDataCell>
                       </CTableRow>

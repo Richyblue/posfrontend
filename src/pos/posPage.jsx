@@ -54,10 +54,12 @@ import ClearCartModal from '../pos/ClearCartModal'
 import DailyReportModal from '../pos/DailyReport'
 import { DocsComponents, DocsExample } from 'src/components'
 import ShowHeldSalesModal from './ShowHeldSalesModal'
+import ManualSalesDrawer from './ManualSalesDrawer'
 import { Link, NavLink } from 'react-router-dom'
 import LogoutButton from '../auth/logout'
 const POSPage = () => {
   const [activeTab, setActiveTab] = useState('services')
+  const [showManualSalesDrawer, setShowManualSalesDrawer] = useState(false)
 
   // const [cart, setCart] = useState([])
   const dispatch = useDispatch()
@@ -1744,6 +1746,9 @@ const POSPage = () => {
               >
                 Complete Payment • ₦{Number(total).toLocaleString()}
               </CButton>
+              <CButton color="warning" variant="outline" className="w-100 mt-2" onClick={() => setShowManualSalesDrawer(true)} disabled={!cart.length}>
+                Record Missed Sale (System Downtime)
+              </CButton>
             </CCol>
           </CRow>
         </CCardBody>
@@ -1920,6 +1925,19 @@ const POSPage = () => {
         settings={settings}
         onHide={() => setShowReceiptModal(false)}
         sale={sale}
+      />
+      <ManualSalesDrawer
+        visible={showManualSalesDrawer}
+        onClose={() => setShowManualSalesDrawer(false)}
+        API_URL={API_URL}
+        currentUser={currentUser}
+        cart={cart}
+        selectedCustomer={selectedCustomer}
+        discount={discount}
+        subtotal={subtotal}
+        total={total}
+        staff={staff}
+        customers={customerss}
       />
 
       <HoldSaleModal
