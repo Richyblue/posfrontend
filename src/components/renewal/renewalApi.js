@@ -4,7 +4,7 @@ const API_BASE = String(import.meta.env.VITE_BACKEND_URL || '').replace(/\/?$/, 
 
 export const getRenewalStatus = async () => {
   const token = localStorage.getItem('token')
-  const response = await axios.get(`${API_BASE}api/v1/renewal/status`, {
+  const response = await axios.get(`${API_BASE}api/v1/status`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     timeout: 15000,
   })
@@ -14,7 +14,7 @@ export const getRenewalStatus = async () => {
 export const startRenewalCheckout = async () => {
   const token = localStorage.getItem('token')
   const response = await axios.post(
-    `${API_BASE}api/v1/renewal/checkout`,
+    `${API_BASE}api/v1/checkout`,
     {},
     {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
