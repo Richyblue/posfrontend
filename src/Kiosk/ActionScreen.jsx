@@ -128,7 +128,14 @@ const getInitials = (name) => {
 // MAIN COMPONENT
 // =========================================================
 
-const ActionScreen = ({ staff, nextAction, verificationToken, setScreen, setSuccessData }) => {
+const ActionScreen = ({
+  staff,
+  nextAction,
+  verificationToken,
+  faceVerificationEnabled = true,
+  setScreen,
+  setSuccessData,
+}) => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [reason, setReason] = useState('restroom')
@@ -149,9 +156,9 @@ const ActionScreen = ({ staff, nextAction, verificationToken, setScreen, setSucc
   const actionPayload = useMemo(
     () => ({
       qrCode: staff?.qrCode,
-      verificationToken,
+      ...(faceVerificationEnabled && verificationToken ? { verificationToken } : {}),
     }),
-    [staff?.qrCode, verificationToken],
+    [staff?.qrCode, faceVerificationEnabled, verificationToken],
   )
 
   // =======================================================
@@ -247,8 +254,8 @@ const ActionScreen = ({ staff, nextAction, verificationToken, setScreen, setSucc
       return
     }
 
-    if (!verificationToken) {
-      setError('Face verification is required before attendance can continue.')
+    if (faceVerificationEnabled && !verificationToken) {
+      setError('Face verification is required before attendance can continue. Please verify your face again.')
       return
     }
 
@@ -858,7 +865,7 @@ const ActionScreen = ({ staff, nextAction, verificationToken, setScreen, setSucc
             <CButton
               color={action?.color || 'secondary'}
               size="lg"
-              disabled={loading || !action || !verificationToken || !staff?.qrCode}
+              disabled={loading || !action || (faceVerificationEnabled && !verificationToken) || !staff?.qrCode}
               onClick={() => submitAction()}
               className="luxury-main-button"
             >
@@ -892,7 +899,7 @@ const ActionScreen = ({ staff, nextAction, verificationToken, setScreen, setSucc
                   color="danger"
                   variant="outline"
                   size="lg"
-                  disabled={loading || !verificationToken || !staff?.qrCode}
+                  disabled={loading || (faceVerificationEnabled && !verificationToken) || !staff?.qrCode}
                   onClick={() => submitAction({ emergency: true })}
                   className="luxury-emergency-button"
                 >

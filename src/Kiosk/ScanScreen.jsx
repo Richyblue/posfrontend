@@ -11,6 +11,7 @@ const ScanScreen = ({
   setScreen,
   setStaff,
   setNextAction,
+  setFaceVerificationEnabled,
   kioskStats = {},
   recentActivities = [],
 }) => {
@@ -52,6 +53,8 @@ const ScanScreen = ({
         console.error('Unable to load facial verification setting; keeping verification enabled:', settingError)
       }
 
+      // Pass the resolved owner setting to ActionScreen so it can validate correctly.
+      setFaceVerificationEnabled?.(faceVerificationEnabled)
       setScreen(faceVerificationEnabled ? 'face' : 'action')
     } catch (err) {
       console.error(err)

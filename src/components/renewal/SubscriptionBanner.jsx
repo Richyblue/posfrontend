@@ -29,7 +29,7 @@ export default function SubscriptionBanner({ subscription }) {
     <div className="renewal-countdown-banner" role="status">
       <div className="renewal-banner-copy">
         <span className="renewal-banner-eyebrow">SUBSCRIPTION RENEWAL</span>
-        <strong>Your Princess Cutz POS plan expires in</strong>
+        <strong>Your Princess Salon POS plan expires in</strong>
         <span className="renewal-banner-time" aria-live="off">
           {countdown.days}d {String(countdown.hours).padStart(2, '0')}h{' '}
           {String(countdown.minutes).padStart(2, '0')}m {String(countdown.seconds).padStart(2, '0')}

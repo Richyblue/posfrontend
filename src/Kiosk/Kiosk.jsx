@@ -9,17 +9,25 @@ const Kiosk = () => {
   const [staff, setStaff] = useState(null)
   const [nextAction, setNextAction] = useState('')
   const [verificationToken, setVerificationToken] = useState('')
+  // Default to secure mode until the kiosk successfully reads the owner's setting.
+  const [faceVerificationEnabled, setFaceVerificationEnabled] = useState(true)
   const [successData, setSuccessData] = useState(null)
   const resetKiosk = () => {
     setStaff(null)
     setNextAction('')
     setVerificationToken('')
+    setFaceVerificationEnabled(true)
     setSuccessData(null)
     setScreen('scan')
   }
   switch (screen) {
     case 'scan':
-      return <ScanScreen setScreen={setScreen} setStaff={setStaff} setNextAction={setNextAction} />
+      return <ScanScreen
+        setScreen={setScreen}
+        setStaff={setStaff}
+        setNextAction={setNextAction}
+        setFaceVerificationEnabled={setFaceVerificationEnabled}
+      />
     case 'face':
       return (
         <FaceVerificationScreen
@@ -35,6 +43,7 @@ const Kiosk = () => {
           staff={staff}
           nextAction={nextAction}
           verificationToken={verificationToken}
+          faceVerificationEnabled={faceVerificationEnabled}
           setScreen={setScreen}
           setSuccessData={setSuccessData}
         />

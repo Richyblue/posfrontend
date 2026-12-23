@@ -100,7 +100,7 @@ export default function RenewalPage() {
                 <span className="renewal-plan-label">CURRENT PLAN</span>
                 <strong>{subscription?.name || 'Princess Salon POS'}</strong>
               </div>
-              <span className="renewal-plan-duration">{subscription?.renewalMonths || 12} MONTHS</span>
+              <span className="renewal-plan-duration">{subscription?.renewalMonths || 6} MONTHS</span>
             </div>
             <div className="renewal-price-row">
               <span>Renewal price</span>
