@@ -65,7 +65,7 @@ export default function RenewalPage() {
         <button className="renewal-back-link" onClick={() => navigate(-1)} type="button">
           ← Back to POS
         </button>
-        <span>PRINCESS SALON POS</span>
+        <span>PRINCESS Cutz POS</span>
       </div>
 
       <CCard className="renewal-payment-card">
@@ -74,7 +74,7 @@ export default function RenewalPage() {
           <span className="renewal-page-kicker">SUBSCRIPTION MANAGEMENT</span>
           <h1>Renew your plan</h1>
           <p className="renewal-page-description">
-            Continue using Princess Salon POS with uninterrupted access to your salon management tools.
+            Continue using Princess Cutz POS with uninterrupted access to your salon management tools.
           </p>
 
           {paymentState === 'successful' && (
