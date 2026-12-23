@@ -5,7 +5,7 @@ import { CSpinner } from '@coreui/react'
 import LiveClock from '../components/LiveClock'
 import QRScanner from '../components/QRScanner'
 
-import { scanQR, getAttendanceDashboardKPIs, getTodayBusinessHours } from '../services/kioskApi'
+import { scanQR, getFaceVerificationSetting, getAttendanceDashboardKPIs, getTodayBusinessHours } from '../services/kioskApi'
 
 const ScanScreen = ({
   setScreen,
@@ -43,7 +43,16 @@ const ScanScreen = ({
       setNextAction(response.data.nextAction)
       await loadKioskKPIs()
 
-      setScreen('face')
+      // If the setting cannot be loaded, retain the secure default: require face verification.
+      let faceVerificationEnabled = true
+      try {
+        const settingResponse = await getFaceVerificationSetting()
+        faceVerificationEnabled = settingResponse.data?.faceVerificationEnabled !== false
+      } catch (settingError) {
+        console.error('Unable to load facial verification setting; keeping verification enabled:', settingError)
+      }
+
+      setScreen(faceVerificationEnabled ? 'face' : 'action')
     } catch (err) {
       console.error(err)
 

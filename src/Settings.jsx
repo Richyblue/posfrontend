@@ -59,6 +59,7 @@ const Settings = () => {
     movementTrackingEnabled: true,
     requireReasonForMovement: true,
     qrAttendanceEnabled: true,
+    faceVerificationEnabled: true,
     kioskModeEnabled: true,
     allowClockOutWithoutReturn: false,
 
@@ -503,6 +504,18 @@ const Settings = () => {
 
                   <small className="text-medium-emphasis">
                     Allow staff to clock in and out using QR ID cards.
+                  </small>
+                </CCol>
+
+                <CCol md={6}>
+                  <CFormCheck
+                    label="Require Facial Verification"
+                    name="faceVerificationEnabled"
+                    checked={Boolean(formData.faceVerificationEnabled)}
+                    onChange={handleChange}
+                  />
+                  <small className="text-medium-emphasis">
+                    When enabled, staff must pass face verification after scanning their QR card. When disabled, QR attendance proceeds without a face scan.
                   </small>
                 </CCol>
 

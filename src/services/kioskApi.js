@@ -48,6 +48,11 @@ export const scanQR = (data) => {
   return post('/kiosk/scan', data)
 }
 
+// Public, read-only setting used by the kiosk to choose the next screen.
+export const getFaceVerificationSetting = () => {
+  return get('/kiosk/settings/face-verification')
+}
+
 // =========================================================
 // FACE VERIFICATION
 // =========================================================
